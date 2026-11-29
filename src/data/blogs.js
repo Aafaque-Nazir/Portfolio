@@ -1,5 +1,127 @@
 export const blogs = [
   {
+    "id": "scalable-audit-logs-postgresql-enterprise",
+    "slug": "scalable-audit-logs-postgresql-enterprise",
+    "title": "Building Scalable Audit Logs in PostgreSQL for Enterprise Dashboards",
+    "seoTitle": "Scalable PostgreSQL Audit Logs for Enterprise",
+    "description": "Learn how to build high-volume audit logs in PostgreSQL using JSONB triggers, table partitioning, and low-latency dashboard queries.",
+    "publishedAt": "2026-11-29",
+    "updatedAt": "2026-11-29",
+    "readTime": "7 min read",
+    "category": "Backend & Database",
+    "tags": [
+      "PostgreSQL",
+      "Database Design",
+      "SQL",
+      "Audit Trails",
+      "Backend"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "To build scalable audit logs in PostgreSQL, capture old and new row states using a PL/pgSQL JSONB trigger, store mutations in monthly declarative partitioned tables, and record authenticated application user context via session configuration variables.",
+    "relatedProjectId": 1,
+    "faqs": [
+      {
+        "question": "Why use JSONB instead of separate typed columns for audit logs?",
+        "answer": "JSONB stores arbitrary row snapshots without requiring table schema updates whenever you modify business tables. PostgreSQL JSONB also supports jsonb_diff operations to isolate only the changed keys."
+      },
+      {
+        "question": "How do you capture application user IDs in database-level triggers?",
+        "answer": "Set a local transaction config parameter such as set_config('app.current_user_id', user_id, true) inside the same database transaction. The PL/pgSQL trigger reads this variable via current_setting('app.current_user_id', true)."
+      },
+      {
+        "question": "How do you prevent audit tables from slowing down write performance?",
+        "answer": "Use range partitioning by timestamp, avoid synchronous foreign key lookups on high-frequency tables, and maintain targeted indexes on table_name and recorded_at instead of indexing every JSONB key."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Architecture of a Scalable PostgreSQL Audit System"
+      },
+      {
+        "type": "paragraph",
+        "text": "Enterprise systems handling supply chains, payroll, or stock operations require strict data accountability. In platforms like [Inventory Management / InvMaster OS](/projects/1/), tracking changes to stock quantities, godown routes, and purchase orders is mandatory. An audit log must record who made a change, when it occurred, which action was executed, and the exact difference between prior and updated values."
+      },
+      {
+        "type": "paragraph",
+        "text": "A standard approach relies on application-level logging, which is fragile: a missed ORM hook or direct database fix bypasses the record completely. A PostgreSQL trigger-based approach enforces database-level compliance without adding code overhead to every backend service endpoint."
+      },
+      {
+        "type": "code",
+        "language": "sql",
+        "caption": "Declarative Partitioned Audit Table Schema",
+        "code": "CREATE TABLE audit_logs (\n    id BIGINT GENERATED ALWAYS AS IDENTITY,\n    table_name TEXT NOT NULL,\n    record_id TEXT NOT NULL,\n    action TEXT NOT NULL CHECK (action IN ('INSERT', 'UPDATE', 'DELETE')),\n    actor_id TEXT,\n    old_values JSONB,\n    new_values JSONB,\n    changed_fields JSONB,\n    recorded_at TIMESTAMPTZ NOT NULL DEFAULT clock_timestamp(),\n    PRIMARY KEY (recorded_at, id)\n) PARTITION BY RANGE (recorded_at);\n\n-- Monthly partitions keep table size and query indexes manageable\nCREATE TABLE audit_logs_2026_11 PARTITION OF audit_logs\n    FOR VALUES FROM ('2026-11-01 00:00:00+00') TO ('2026-12-01 00:00:00+00');\n\nCREATE INDEX idx_audit_logs_record ON audit_logs (table_name, record_id, recorded_at DESC);\nCREATE INDEX idx_audit_logs_actor ON audit_logs (actor_id, recorded_at DESC);"
+      },
+      {
+        "type": "callout",
+        "title": "Partitioning is Essential",
+        "text": "By partitioning audit logs by month, index bloat is contained. Old audit partitions can be detached and archived to cheap object storage or compressed with pg_dump without blocking live transaction writes."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Capturing Delta Diffs with a Single Generic Trigger"
+      },
+      {
+        "type": "paragraph",
+        "text": "Rather than writing unique triggers for every entity, a single generic PL/pgSQL function handles all tables. Using to_jsonb(), the function converts OLD and NEW row states to JSON, calculates the changed keys on UPDATE queries, and reads session context passed from your web framework."
+      },
+      {
+        "type": "code",
+        "language": "sql",
+        "caption": "Generic JSONB Delta Audit Trigger Function",
+        "code": "CREATE OR REPLACE FUNCTION process_audit_event()\nRETURNS TRIGGER AS $$\nDECLARE\n    v_old JSONB := NULL;\n    v_new JSONB := NULL;\n    v_changes JSONB := '{}'::jsonb;\n    v_actor_id TEXT;\n    v_key TEXT;\n    v_record_id TEXT;\nBEGIN\n    v_actor_id := current_setting('app.current_user_id', true);\n\n    IF (TG_OP = 'DELETE') THEN\n        v_old := to_jsonb(OLD);\n        v_record_id := OLD.id::TEXT;\n        INSERT INTO audit_logs (table_name, record_id, action, actor_id, old_values)\n        VALUES (TG_TABLE_NAME::TEXT, v_record_id, TG_OP, v_actor_id, v_old);\n        RETURN OLD;\n    ELSIF (TG_OP = 'INSERT') THEN\n        v_new := to_jsonb(NEW);\n        v_record_id := NEW.id::TEXT;\n        INSERT INTO audit_logs (table_name, record_id, action, actor_id, new_values)\n        VALUES (TG_TABLE_NAME::TEXT, v_record_id, TG_OP, v_actor_id, v_new);\n        RETURN NEW;\n    ELSIF (TG_OP = 'UPDATE') THEN\n        v_old := to_jsonb(OLD);\n        v_new := to_jsonb(NEW);\n        v_record_id := NEW.id::TEXT;\n\n        -- Calculate only the modified keys\n        FOR v_key IN SELECT jsonb_object_keys(v_new) INTERSECT SELECT jsonb_object_keys(v_old) LOOP\n            IF (v_old -> v_key) IS DISTINCT FROM (v_new -> v_key) THEN\n                v_changes := v_changes || jsonb_build_object(v_key, jsonb_build_object('old', v_old -> v_key, 'new', v_new -> v_key));\n            END IF;\n        END LOOP;\n\n        -- Only record if actual values changed\n        IF v_changes != '{}'::jsonb THEN\n            INSERT INTO audit_logs (table_name, record_id, action, actor_id, old_values, new_values, changed_fields)\n            VALUES (TG_TABLE_NAME::TEXT, v_record_id, TG_OP, v_actor_id, v_old, v_new, v_changes);\n        END IF;\n        RETURN NEW;\n    END IF;\n    RETURN NULL;\nEND;\n$$ LANGUAGE plpgsql SECURITY DEFINER;"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Passing App User Context via Application Connections"
+      },
+      {
+        "type": "paragraph",
+        "text": "The hardest part of database-level audit logs is identifying the logged-in user when your web server connects via a shared database connection pool like PgBouncer. You solve this by running set_config inside each API request transaction."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "Injecting User Context in Node.js / TypeScript Prisma or SQL Transaction",
+        "code": "import { PoolClient } from 'pg';\n\nexport async function executeAuditedTransaction<T>(\n  client: PoolClient,\n  userId: string,\n  callback: () => Promise<T>\n): Promise<T> {\n  try {\n    await client.query('BEGIN');\n    // Third parameter 'true' scopes this setting only to this transaction\n    await client.query(\"SELECT set_config('app.current_user_id', $1, true)\", [userId]);\n    \n    const result = await callback();\n    await client.query('COMMIT');\n    return result;\n  } catch (err) {\n    await client.query('ROLLBACK');\n    throw err;\n  }\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Serving Fast Internal Enterprise Dashboards"
+      },
+      {
+        "type": "paragraph",
+        "text": "Internal compliance dashboards must render quick history feeds without running table scans over millions of audit records. By structuring your queries to filter on both table_name and record_id, PostgreSQL uses our composite index and prunes irrelevant date partitions automatically."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Index explicitly on table_name and record_id for fast record history lookups.",
+          "Use GIN indexes selectively: only index changed_fields if you need full-text search across arbitrary payload keys.",
+          "Store sensitive fields (like hashed passwords or API tokens) in an exclude list inside the trigger function to prevent leaks."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Whether you are designing a SaaS platform, a godown management system, or an internal ERP, clean database architecture prevents expensive rewrites. Explore my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your database and web engineering needs."
+      }
+    ]
+  },
+  {
     "id": "prevent-double-booking-postgresql-row-locks",
     "slug": "prevent-double-booking-postgresql-row-locks",
     "title": "Preventing Double Bookings with PostgreSQL Row Locks and Exclusion Constraints",
