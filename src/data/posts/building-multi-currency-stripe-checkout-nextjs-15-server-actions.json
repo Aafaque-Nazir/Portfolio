@@ -1,0 +1,112 @@
+{
+  "id": "building-multi-currency-stripe-checkout-nextjs-15-server-actions",
+  "slug": "building-multi-currency-stripe-checkout-nextjs-15-server-actions",
+  "title": "Building Multi-Currency Stripe Checkout with Next.js 15 and Server Actions",
+  "seoTitle": "Stripe Multi-Currency Checkout in Next.js 15",
+  "description": "Learn how to build a secure international e-commerce payment flow using Next.js 15 Server Actions and Stripe multi-currency processing.",
+  "publishedAt": "2026-11-30",
+  "updatedAt": "2026-11-30",
+  "readTime": "7 min read",
+  "category": "E-Commerce Engineering",
+  "tags": [
+    "Next.js",
+    "Stripe",
+    "TypeScript",
+    "E-Commerce",
+    "Server Actions"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "To implement multi-currency Stripe payments in Next.js 15, use Server Actions to handle currency conversion rates securely on the backend, then pass dynamic currency parameters to a Stripe Checkout Session.",
+  "relatedProjectId": 2,
+  "faqs": [
+    {
+      "question": "How do I handle currency conversion securely in Next.js?",
+      "answer": "Always fetch live exchange rates and calculate final prices on the server inside a Next.js Server Action. Never trust client-side math for financial transactions."
+    },
+    {
+      "question": "Does Stripe automatically convert currencies for customers?",
+      "answer": "Stripe allows you to charge customers in their local currency if your Stripe account supports multi-currency payouts and you pass the correct three-letter currency code in the checkout session payload."
+    },
+    {
+      "question": "Why use Next.js 15 Server Actions for payments?",
+      "answer": "Server Actions let you execute backend code securely without needing to build a separate Express or Node.js API route, keeping your payment secret keys completely hidden from the browser."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The Challenge of International E-Commerce Payments"
+    },
+    {
+      "type": "paragraph",
+      "text": "When building an online store that sells to customers worldwide, showing prices in local currencies is essential for good conversion rates. If you are building storefronts similar to our [Shopease / Oud & Attar](/projects/2/) fragrance shop, handling multi-currency routing requires clean separation between what the user sees and what the payment gateway processes."
+    },
+    {
+      "type": "paragraph",
+      "text": "Relying on client-side JavaScript for currency conversion introduces rounding errors and security risks. Prices can be manipulated in the browser dev tools before submission. By moving price calculation and payment session creation to Next.js 15 Server Actions, we keep business logic secure on the server."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Setting Up the Stripe Server Action"
+    },
+    {
+      "type": "paragraph",
+      "text": "Below is a clean implementation of a Next.js 15 Server Action that accepts cart items, validates the selected currency, calculates totals, and initializes a Stripe Checkout Session."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "app/actions/checkout.ts",
+      "code": "'use server';\n\nimport Stripe from 'stripe';\nimport { redirect } from 'next/navigation';\n\nconst stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {\n  apiVersion: '2025-02-28.acacia',\n});\n\ninterface CartItem {\n  name: string;\n  priceUSD: number;\n  quantity: number;\n}\n\nconst exchangeRates: Record<string, number> = {\n  USD: 1,\n  EUR: 0.92,\n  GBP: 0.79,\n  INR: 83.0,\n};\n\nexport async function createCheckoutSession(items: CartItem[], currency: string) {\n  const targetCurrency = currency.toUpperCase();\n  const rate = exchangeRates[targetCurrency] || 1;\n\n  const lineItems = items.map((item) => {\n    const convertedPrice = Math.round(item.priceUSD * rate * 100); // Stripe expects smallest currency unit\n    return {\n      price_data: {\n        currency: targetCurrency.toLowerCase(),\n        product_data: {\n          name: item.name,\n        },\n        unit_amount: convertedPrice,\n      },\n      quantity: item.quantity,\n    };\n  });\n\n  try {\n    const session = await stripe.checkout.sessions.create({\n      payment_method_types: ['card'],\n      line_items: lineItems,\n      mode: 'payment',\n      success_url: `${process.env.NEXT_PUBLIC_SITE_URL}/checkout/success?session_id={CHECKOUT_SESSION_ID}`,\n      cancel_url: `${process.env.NEXT_PUBLIC_SITE_URL}/cart`,\n    });\n\n    if (session.url) {\n      redirect(session.url);\n    }\n  } catch (error) {\n    console.error('Stripe error:', error);\n    throw new Error('Failed to create payment session.');\n  }\n}"
+    },
+    {
+      "type": "callout",
+      "title": "Handling Smallest Currency Units",
+      "text": "Remember that Stripe expects amounts in the smallest currency unit (e.g., cents for USD and EUR, paise for INR). Always multiply your converted price by 100 and round it to an integer using Math.round() to avoid floating-point math bugs."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Triggering the Server Action from the Client"
+    },
+    {
+      "type": "paragraph",
+      "text": "In your React component, you can invoke this Server Action directly using React's useTransition hook to manage loading states while Stripe generates the secure redirect URL."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "components/CheckoutButton.tsx",
+      "code": "'use client';\n\nimport { useTransition } from 'react';\nimport { createCheckoutSession } from '@/app/actions/checkout';\n\nexport function CheckoutButton({ cartItems, currency }: { cartItems: any[]; currency: string }) {\n  const [isPending, startTransition] = useTransition();\n\n  return (\n    <button\n      onClick={() => {\n        startTransition(async () => {\n          await createCheckoutSession(cartItems, currency);\n        });\n      }}\n      disabled={isPending}\n      className=\"w-full bg-black text-white py-3 rounded-lg font-medium hover:bg-neutral-800 transition\"\n    >\n      {isPending ? 'Processing...' : 'Pay with Stripe'}\n    </button>\n  );\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Best Practices for Production E-Commerce"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Fetch live exchange rates daily from a reliable financial API rather than hardcoding rates in code.",
+        "Always verify webhook events (checkout.session.completed) on your server before fulfilling orders or updating database inventory.",
+        "Store customer currency preferences in cookies or URL query parameters to maintain state across page navigation."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "As an independent web developer, I build fast, production-ready web applications. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/)."
+    }
+  ]
+}

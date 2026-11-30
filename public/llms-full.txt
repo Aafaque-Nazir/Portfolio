@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building Multi-Currency Stripe Checkout with Next.js 15 and Server Actions**
+  URL: https://aafaque.in/blog/building-multi-currency-stripe-checkout-nextjs-15-server-actions/
+  Summary: Learn how to build a secure international e-commerce payment flow using Next.js 15 Server Actions and Stripe multi-currency processing.
 - **Building Scalable Audit Logs in PostgreSQL for Enterprise Dashboards**
   URL: https://aafaque.in/blog/scalable-audit-logs-postgresql-enterprise/
   Summary: Learn how to build high-volume audit logs in PostgreSQL using JSONB triggers, table partitioning, and low-latency dashboard queries.
