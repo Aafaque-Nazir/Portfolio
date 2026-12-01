@@ -15,29 +15,34 @@ function ProjectCard({ project }) {
     return (
         <div
             onClick={handleCardClick}
-            className="group relative w-full h-full bg-zinc-950/80 border border-white/10 hover:border-accent/35 rounded-2xl overflow-hidden flex flex-col transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_20px_40px_rgba(0,0,0,0.7)] cursor-pointer"
+            data-cursor-label="CASE STUDY ↗"
+            className="group relative w-full h-full glass-surface-lite glass-panel-hover rounded-2xl overflow-hidden flex flex-col hover:-translate-y-1 cursor-pointer"
         >
-            {/* Feature Image with Controlled Proportions (Centered Logo Fit) */}
-            <div className="relative w-full aspect-video overflow-hidden bg-zinc-950 border-b border-white/5">
+            <div className="relative w-full h-36 sm:h-40 p-5 overflow-hidden bg-[#06080b] border-b border-white/10 flex items-center justify-center">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(251,191,36,0.06),transparent_68%)]"
+                />
                 <ProgressiveImage
                     src={project.image}
                     alt={project.title}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full"
-                    imgClassName="w-full h-full object-cover object-center transform transition-transform duration-500 group-hover:scale-105"
+                    className="relative z-10 w-full h-full flex items-center justify-center"
+                    imgClassName="max-h-24 sm:max-h-28 w-auto object-contain [mask-image:radial-gradient(circle_at_center,black_55%,transparent_98%)] transform transition-transform duration-500 group-hover:scale-105"
                 />
 
-                {/* Subtle gradient vignette */}
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950/40 via-transparent to-transparent pointer-events-none" />
-
-                {/* Category Pill */}
-                <span className="absolute top-2.5 left-2.5 z-20 px-2.5 py-0.5 rounded-md bg-black/80 backdrop-blur-md border border-white/10 text-[10px] font-mono text-zinc-300 uppercase tracking-wider font-semibold">
+                <span className="absolute top-2.5 left-2.5 z-20 max-w-[54%] truncate px-2.5 py-0.5 rounded-md bg-black/75 backdrop-blur-md border border-white/15 text-[10px] font-mono text-zinc-200 uppercase tracking-wider font-semibold">
                     {project.category}
                 </span>
+
+                {project.lighthouse?.perf && (
+                    <span className="absolute top-2.5 right-2.5 z-20 shrink-0 px-2 py-0.5 rounded-md bg-emerald-950/80 backdrop-blur-md border border-emerald-400/30 text-[10px] font-mono text-emerald-300 font-semibold">
+                        {project.lighthouse.perf}/100 Perf
+                    </span>
+                )}
             </div>
 
-            {/* Details Block */}
             <div className="p-4 sm:p-5 flex flex-col justify-between flex-grow">
                 <div>
                     <h3 className="text-base sm:text-lg font-bold text-white group-hover:text-zinc-100 transition-colors line-clamp-1">
@@ -47,26 +52,31 @@ function ProjectCard({ project }) {
                         {project.description}
                     </p>
 
-                    {/* Tech stack badges */}
-                    <div className="flex flex-wrap gap-1 mt-3">
+                    <div className="flex flex-wrap items-center gap-1.5 mt-3">
                         {project.techStack.slice(0, 3).map((tech, idx) => (
                             <span
                                 key={idx}
-                                className="px-2 py-0.5 rounded bg-white/[0.04] border border-white/5 text-[10px] sm:text-xs font-mono text-zinc-300"
+                                className={`${
+                                    idx >= 2 ? "hidden sm:inline-flex" : "inline-flex"
+                                } px-2 py-0.5 rounded glass-pill text-[10px] sm:text-xs font-mono text-zinc-300 whitespace-nowrap`}
                             >
                                 {tech}
                             </span>
                         ))}
+                        {project.techStack.length > 2 && (
+                            <span className="inline-flex sm:hidden px-1.5 py-0.5 rounded bg-white/[0.03] border border-white/10 text-[10px] font-mono text-zinc-400 whitespace-nowrap">
+                                +{project.techStack.length - 2}
+                            </span>
+                        )}
                         {project.techStack.length > 3 && (
-                            <span className="px-1.5 py-0.5 rounded bg-white/[0.02] border border-white/5 text-[10px] font-mono text-zinc-500">
+                            <span className="hidden sm:inline-flex px-1.5 py-0.5 rounded bg-white/[0.03] border border-white/10 text-[10px] font-mono text-zinc-400 whitespace-nowrap">
                                 +{project.techStack.length - 3}
                             </span>
                         )}
                     </div>
                 </div>
 
-                {/* Card Actions: Case Study & Live Demo */}
-                <div className="mt-4 pt-3 border-t border-white/5 flex items-center justify-between gap-2">
+                <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2">
                     <Link
                         to={`/projects/${project.id}/`}
                         onClick={(e) => e.stopPropagation()}
@@ -82,7 +92,7 @@ function ProjectCard({ project }) {
                             target="_blank"
                             rel="noopener noreferrer"
                             onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 hover:border-white/20 text-zinc-200 hover:text-white text-xs font-mono font-medium transition-all"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg glass-pill hover:border-accent/40 text-zinc-200 hover:text-white text-xs font-mono font-medium transition-all"
                         >
                             <span>Live Demo</span>
                             <RiExternalLinkLine className="text-xs" />
@@ -108,7 +118,6 @@ export function ProjectShowcase({ selectedFolder: externalFolder, setSelectedFol
 
     return (
         <div className="relative w-full h-auto">
-
             <AnimatePresence mode="wait">
                 {!selectedFolder ? (
                     <motion.div
@@ -124,21 +133,19 @@ export function ProjectShowcase({ selectedFolder: externalFolder, setSelectedFol
                                 layoutId={`folder-container-${folder.name}`}
                                 key={folder.name}
                                 onClick={() => setSelectedFolder(folder)}
+                                data-cursor-label="OPEN FOLDER ↗"
                                 className="group relative cursor-pointer outline-none w-full"
                                 whileTap={{ scale: 0.98 }}
                             >
-                                <div className="relative w-full bg-zinc-950/80 border border-white/10 group-hover:border-accent/35 rounded-2xl overflow-hidden transition-all duration-300 shadow-lg group-hover:shadow-[0_20px_40px_rgba(0,0,0,0.7)] group-hover:-translate-y-1">
+                                <div className="relative w-full glass-panel glass-panel-hover rounded-2xl overflow-hidden group-hover:-translate-y-1">
+                                    <div className="absolute top-0 left-6 w-20 h-0.5 bg-accent/80 group-hover:bg-accent rounded-b transition-colors z-10" />
 
-                                    {/* Folder Tab Indicator */}
-                                    <div className="absolute top-0 left-6 w-20 h-0.5 bg-accent/80 group-hover:bg-accent rounded-b transition-colors" />
-
-                                    {/* Thumbnail Preview Stack */}
-                                    <div className="relative w-full h-28 overflow-hidden bg-zinc-950 border-b border-white/5">
+                                    <div className="relative w-full h-28 overflow-hidden bg-white/[0.02] border-b border-white/10">
                                         <div className="absolute inset-0 flex gap-1.5 p-2.5">
                                             {folder.projects.slice(0, 3).map((p) => (
                                                 <div
                                                     key={p.id}
-                                                    className="relative flex-1 rounded-lg overflow-hidden border border-white/10 bg-zinc-900 flex items-center justify-center p-1.5 opacity-75 group-hover:opacity-100 transition-opacity"
+                                                    className="relative flex-1 rounded-lg overflow-hidden border border-white/10 bg-black/45 flex items-center justify-center p-1.5 opacity-80 group-hover:opacity-100 transition-opacity"
                                                 >
                                                     <ProgressiveImage
                                                         src={p.image}
@@ -153,13 +160,12 @@ export function ProjectShowcase({ selectedFolder: externalFolder, setSelectedFol
                                         </div>
                                     </div>
 
-                                    {/* Content */}
                                     <div className="p-4 sm:p-5">
                                         <div className="flex items-center justify-between mb-2.5">
-                                            <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 group-hover:border-accent/30 flex items-center justify-center text-zinc-300 group-hover:text-accent transition-colors">
+                                            <div className="w-8 h-8 rounded-lg glass-pill group-hover:border-accent/40 flex items-center justify-center text-zinc-300 group-hover:text-accent transition-colors">
                                                 <RiFolder3Fill className="text-base" />
                                             </div>
-                                            <span className="text-xs font-mono font-medium text-zinc-400 bg-white/[0.03] border border-white/10 px-2.5 py-0.5 rounded-full">
+                                            <span className="text-xs font-mono font-medium text-zinc-300 glass-pill px-2.5 py-0.5 rounded-full">
                                                 {folder.projects.length} {folder.projects.length === 1 ? 'project' : 'projects'}
                                             </span>
                                         </div>
@@ -168,7 +174,7 @@ export function ProjectShowcase({ selectedFolder: externalFolder, setSelectedFol
                                             {folder.name}
                                         </h2>
 
-                                        <div className="flex items-center justify-between pt-3 border-t border-white/5">
+                                        <div className="flex items-center justify-between pt-3 border-t border-white/10">
                                             <span className="text-xs font-mono text-zinc-400 group-hover:text-white transition-colors">
                                                 Explore Folder
                                             </span>
@@ -187,37 +193,34 @@ export function ProjectShowcase({ selectedFolder: externalFolder, setSelectedFol
                         animate={{ opacity: 1, y: 0, scale: 1 }}
                         exit={{ opacity: 0, y: 15, scale: 0.98 }}
                         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                        className="relative bg-zinc-950/80 backdrop-blur-2xl border border-white/10 rounded-2xl w-full max-w-6xl mx-auto shadow-2xl overflow-hidden z-20"
+                        className="relative glass-elevated rounded-2xl w-full max-w-6xl mx-auto overflow-hidden z-20"
                     >
-                        {/* Top Accent Line */}
-                        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-accent/40 to-transparent" />
+                        <div className="absolute top-0 left-0 w-full h-[1px] bg-gradient-to-r from-transparent via-accent/45 to-transparent" />
 
-                        {/* Compact Header Bar */}
-                        <div className="relative z-30 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-zinc-950/90 backdrop-blur-md">
+                        <div className="relative z-30 px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3 border-b border-white/10 bg-white/[0.03]">
                             <motion.button
                                 whileHover={{ x: -2 }}
                                 whileTap={{ scale: 0.96 }}
                                 onClick={() => setSelectedFolder(null)}
-                                className="group/btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900 border border-white/10 hover:border-accent/35 hover:bg-zinc-800 transition-all text-xs font-mono font-medium text-white shadow-sm"
+                                className="group/btn inline-flex items-center gap-2 px-3 py-1.5 rounded-lg glass-pill hover:border-accent/40 hover:bg-white/[0.1] transition-all text-xs font-mono font-medium text-white cursor-pointer"
                             >
                                 <RiArrowLeftLine className="text-zinc-400 group-hover/btn:text-accent group-hover/btn:-translate-x-0.5 transition-all text-sm" />
                                 <span>All Categories</span>
                             </motion.button>
 
                             <div className="flex items-center gap-2.5">
-                                <div className="w-7 h-7 rounded-lg bg-accent/10 border border-accent/25 flex items-center justify-center text-accent">
+                                <div className="w-7 h-7 rounded-lg bg-amber-500/10 border border-accent/30 flex items-center justify-center text-accent">
                                     <RiFolder3Fill className="text-sm" />
                                 </div>
                                 <h2 className="text-sm sm:text-base font-bold text-white tracking-tight">
                                     {selectedFolder.name}
                                 </h2>
-                                <span className="text-xs font-mono text-zinc-300 bg-white/[0.04] border border-white/10 px-2.5 py-0.5 rounded-full">
+                                <span className="text-xs font-mono text-zinc-300 glass-pill px-2.5 py-0.5 rounded-full">
                                     {selectedFolder.projects.length} {selectedFolder.projects.length === 1 ? 'project' : 'projects'}
                                 </span>
                             </div>
                         </div>
 
-                        {/* Compact Projects Grid */}
                         <div className="p-4 sm:p-6 md:p-8 relative z-20">
                             <div className={`grid gap-5 ${
                                 selectedFolder.projects.length === 1

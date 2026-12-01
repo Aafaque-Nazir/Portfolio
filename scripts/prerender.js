@@ -264,7 +264,7 @@ function buildPageHtml({
 
     const semanticRoot = `<!-- APP_ROOT_START -->
   <div id="root">
-    <div style="min-height:92vh;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:112px 20px 48px;max-width:1152px;margin:0 auto;box-sizing:border-box;font-family:'JetBrains Mono',monospace,sans-serif;">
+    <div style="min-height:92vh;background:#050608;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:112px 20px 48px;max-width:1152px;margin:0 auto;box-sizing:border-box;font-family:'JetBrains Mono',monospace,sans-serif;">
       ${breadcrumbHtml}
       <div style="max-width:860px;">
         <h1 style="font-size:clamp(2rem,5vw,3.5rem);font-weight:900;line-height:1.1;letter-spacing:-0.03em;margin:0 0 16px 0;color:#ffffff;">
@@ -295,7 +295,7 @@ const staticRoutes = [
     description:
       "Aafaque Nazir is a freelance web developer in Navi Mumbai, India. Building fast websites, custom web apps, and e-commerce stores with React & Next.js.",
     h1: "AAFAQUE NAZIR",
-    subtitle: "Freelance Web Developer in Navi Mumbai, India",
+    subtitle: "Web Developer in Navi Mumbai, India",
     lead: "I build fast, responsive websites, custom e-commerce stores, and full-stack web applications with React, Next.js, and Supabase for clients in Navi Mumbai, Mumbai, India, and worldwide.",
     showBreadcrumb: false,
     extraContentHtml: `

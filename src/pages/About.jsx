@@ -18,26 +18,24 @@ const AboutNode = ({ children, title, className = "" }) => {
   return (
     <motion.div
       onMouseMove={handleMouseMove}
-      className={`group relative rounded-2xl p-[1px] overflow-hidden transition-all duration-300 isolation-isolate border border-white/10 hover:border-accent/30 ${className}`}
+      className={`group relative rounded-2xl p-[1px] overflow-hidden transition-all duration-300 isolation-isolate border border-white/[0.13] hover:border-accent/40 shadow-[0_18px_42px_rgba(0,0,0,0.48)] ${className}`}
     >
-      {/* Border Glow */}
       <motion.div
         className="absolute inset-0 z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 rounded-2xl"
         style={{
           background: useTransform(
             [mouseX, mouseY],
-            ([x, y]) => `radial-gradient(350px circle at ${x}px ${y}px, rgba(251, 191, 36, 0.14), transparent 85%)`
+            ([x, y]) => `radial-gradient(350px circle at ${x}px ${y}px, rgba(251, 191, 36, 0.2), transparent 85%)`
           ),
         }}
       />
-      <div className="relative h-full bg-[#09090b] rounded-[15px] p-6 sm:p-8 overflow-hidden">
-        {/* Spotlight */}
+      <div className="relative h-full bg-zinc-950/60 backdrop-blur-lg shadow-[inset_0_1px_0_rgba(255,255,255,0.16)] rounded-[15px] p-6 sm:p-8 overflow-hidden">
         <motion.div
           className="absolute inset-0 z-0 opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none rounded-[15px]"
           style={{
             background: useTransform(
               [mouseX, mouseY],
-              ([x, y]) => `radial-gradient(400px circle at ${x}px ${y}px, rgba(251, 191, 36, 0.03), transparent 80%)`
+              ([x, y]) => `radial-gradient(400px circle at ${x}px ${y}px, rgba(251, 191, 36, 0.04), transparent 80%)`
             ),
           }}
         />
@@ -57,10 +55,9 @@ const AboutNode = ({ children, title, className = "" }) => {
 
 const About = () => {
   return (
-    <section id="about" aria-label="About Aafaque Nazir — Full-Stack Web Developer" className="relative w-full min-h-[100svh] flex flex-col justify-start items-center bg-black pt-28 sm:pt-32 pb-16">
+    <section id="about" aria-label="About Aafaque Nazir — Full-Stack Web Developer" className="relative w-full min-h-[100svh] flex flex-col justify-start items-center bg-transparent pt-24 sm:pt-32 pb-16">
       <div className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 flex flex-col justify-start">
 
-        {/* Header Section: Unified Page H1 */}
         <div className="text-center mb-10 sm:mb-12 max-w-2xl mx-auto">
           <motion.h1
             initial={{ opacity: 0, y: 20 }}
@@ -82,54 +79,47 @@ const About = () => {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-6 lg:gap-8 items-stretch mb-16">
-          {/* Left: Identity & Quality Metrics */}
           <div className="flex flex-col gap-6 h-full justify-between">
             <AboutNode title="Background & Focus" className="flex-1">
-              <p className="text-base sm:text-lg text-gray-200 font-light leading-relaxed mb-4">
-                <span className="text-white font-bold">Full-Stack Web Developer</span> focused on <span className="text-white font-semibold underline decoration-accent/60 underline-offset-8">clean code & modern design</span>.
+              <p className="text-base sm:text-lg text-zinc-200 font-light leading-relaxed mb-4">
+                <span className="text-white font-bold">Full-Stack Web Developer</span> focused on <span className="text-white font-semibold underline decoration-accent/60 underline-offset-8">clean code &amp; modern design</span>.
               </p>
-              <p className="text-sm sm:text-base text-gray-400 leading-relaxed font-light mb-4">
+              <p className="text-sm sm:text-base text-zinc-400 leading-relaxed font-light mb-4">
                 I build fast, secure, and responsive web applications from the ground up using modern tools like <span className="text-white">React, Next.js, and Node.js</span>.
               </p>
-              <p className="text-xs sm:text-sm text-gray-400 leading-relaxed font-light mb-6">
+              <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-light mb-6">
                 Based in Navi Mumbai and serving clients across Mumbai, India, and remote teams worldwide with clean frontend code and reliable backend systems.
               </p>
-              <div className="p-4 rounded-xl bg-white/[0.02] border border-white/5">
+              <div className="p-4 rounded-xl glass-pill">
                 <p className="text-xs font-mono text-zinc-300 italic">
-                  "Every detail matters — from clean code to great user experience."
+                  &quot;Every detail matters — from clean code to great user experience.&quot;
                 </p>
               </div>
             </AboutNode>
 
-            {/* Quality Standards & Metrics Strip */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 px-5 bg-[#09090b] border border-white/10 hover:border-accent/35 rounded-2xl relative overflow-hidden group transition-all duration-300">
-              {/* Animated Glow */}
-              <div className="absolute inset-0 bg-gradient-to-r from-accent/5 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-              <div className="absolute inset-0 bg-[linear-gradient(rgba(255,255,255,0.02)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.02)_1px,transparent_1px)] bg-[size:10px_10px] pointer-events-none opacity-20" />
-              
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 py-4 px-5 glass-panel hover:border-accent/40 rounded-2xl relative overflow-hidden group transition-all duration-300">
               <div className="relative z-10 flex flex-col">
                 <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tighter">100<span className="text-accent text-xs sm:text-sm">%</span></span>
-                <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider mt-0.5">Responsive</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mt-0.5">Responsive</span>
               </div>
-              
+
               <div className="relative z-10 flex flex-col">
                 <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tighter"><span className="text-accent">&lt;</span>1s</span>
-                <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider mt-0.5">Fast Load</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mt-0.5">Fast Load</span>
               </div>
-              
+
               <div className="relative z-10 flex flex-col">
                 <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tighter">Clean</span>
-                <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider mt-0.5">Code Quality</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mt-0.5">Code Quality</span>
               </div>
-              
+
               <div className="relative z-10 flex flex-col">
                 <span className="text-xl sm:text-2xl font-black text-white font-mono tracking-tighter">{projects.length}<span className="text-accent text-xs sm:text-sm">+</span></span>
-                <span className="text-[10px] font-mono text-gray-400 uppercase tracking-wider mt-0.5">Projects</span>
+                <span className="text-[10px] font-mono text-zinc-400 uppercase tracking-wider mt-0.5">Projects</span>
               </div>
             </div>
           </div>
 
-          {/* Right: Core Principles */}
           <div className="flex flex-col h-full">
             <AboutNode title="Core Principles" className="w-full h-full flex flex-col justify-between">
               <div className="space-y-6">
@@ -156,14 +146,14 @@ const About = () => {
                   }
                 ].map((item, i) => (
                   <div key={i} className="flex gap-4 group/item">
-                    <div className="w-8 h-8 rounded-lg bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-300 group-hover/item:bg-accent/10 group-hover/item:border-accent/40 group-hover/item:text-accent transition-all shrink-0">
+                    <div className="w-8 h-8 rounded-lg glass-pill flex items-center justify-center text-zinc-300 group-hover/item:bg-amber-500/15 group-hover/item:border-accent/40 group-hover/item:text-accent transition-all shrink-0">
                       <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={item.icon} />
                       </svg>
                     </div>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm sm:text-base font-bold text-white uppercase tracking-wider mb-1 group-hover/item:text-zinc-200 transition-colors">{item.label}</h3>
-                      <p className="text-xs sm:text-sm text-gray-400 leading-relaxed font-light">{item.desc}</p>
+                      <p className="text-xs sm:text-sm text-zinc-400 leading-relaxed font-light">{item.desc}</p>
                     </div>
                   </div>
                 ))}
@@ -172,11 +162,9 @@ const About = () => {
           </div>
         </div>
 
-        {/* FAQ Section cleanly anchored inside max-w-6xl */}
-        <div className="w-full border-t border-white/5 pt-12">
+        <div className="w-full border-t border-white/10 pt-12">
           <FAQ />
         </div>
-
       </div>
     </section>
   );

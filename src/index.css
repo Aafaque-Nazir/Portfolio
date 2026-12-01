@@ -5,6 +5,7 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --color-accent: #fbbf24;
   --color-accent-strong: #f59e0b;
+  --color-obsidian: #050608;
 }
 
 html, body {
@@ -15,20 +16,184 @@ html, body {
 body {
   min-height: 100vh;
   font-family: var(--font-sans);
-  background-color: #000000;
+  background-color: #050608;
   color: #fafafa;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
+@keyframes marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 28s linear infinite;
+  will-change: transform;
+}
+
+.marquee-track:hover {
+  animation-play-state: paused;
+}
+
+@keyframes liquid-text-sweep {
+  0% {
+    background-position: 180% 50%;
+  }
+  100% {
+    background-position: -20% 50%;
+  }
+}
+
+.liquid-text-sweep {
+  background: linear-gradient(
+    112deg,
+    #27272a 12%,
+    #71717a 28%,
+    #f59e0b 44%,
+    #fde68a 50%,
+    #ffffff 54%,
+    #d97706 62%,
+    #27272a 82%
+  );
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: liquid-text-sweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@layer components {
+  .ambient-backdrop {
+    background-color: #050608;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 80% -8%, rgba(245, 158, 11, 0.14), transparent 60%),
+      radial-gradient(ellipse 65% 45% at 15% 18%, rgba(51, 65, 85, 0.22), transparent 60%),
+      radial-gradient(ellipse 55% 45% at 80% 82%, rgba(217, 119, 6, 0.08), transparent 62%),
+      linear-gradient(to right, rgba(255, 255, 255, 0.026) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.026) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 56px 56px, 56px 56px;
+  }
+
+  .film-grain {
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.18'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+  }
+
+  .glass-panel {
+    background: linear-gradient(
+      180deg,
+      rgba(22, 24, 32, 0.62) 0%,
+      rgba(10, 11, 16, 0.52) 100%
+    );
+    backdrop-filter: blur(18px) saturate(155%);
+    -webkit-backdrop-filter: blur(18px) saturate(155%);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      0 18px 42px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.18),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  }
+
+  .glass-panel-hover {
+    transition:
+      transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.25s ease,
+      background 0.25s ease,
+      box-shadow 0.25s ease;
+  }
+
+  .glass-panel-hover:hover {
+    border-color: rgba(251, 191, 36, 0.42);
+    background: linear-gradient(
+      180deg,
+      rgba(30, 33, 44, 0.7) 0%,
+      rgba(14, 15, 22, 0.6) 100%
+    );
+    box-shadow:
+      0 24px 52px rgba(0, 0, 0, 0.62),
+      inset 0 1px 0 rgba(255, 255, 255, 0.26);
+  }
+
+  .glass-panel-accent {
+    background: linear-gradient(
+      180deg,
+      rgba(44, 33, 18, 0.64) 0%,
+      rgba(15, 13, 12, 0.58) 100%
+    );
+    backdrop-filter: blur(20px) saturate(160%);
+    -webkit-backdrop-filter: blur(20px) saturate(160%);
+    border: 1px solid rgba(251, 191, 36, 0.38);
+    box-shadow:
+      0 20px 46px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(251, 191, 36, 0.28);
+  }
+
+  .glass-elevated {
+    background: linear-gradient(
+      180deg,
+      rgba(18, 20, 27, 0.68) 0%,
+      rgba(9, 10, 14, 0.62) 100%
+    );
+    backdrop-filter: blur(26px) saturate(170%);
+    -webkit-backdrop-filter: blur(26px) saturate(170%);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow:
+      0 22px 54px rgba(0, 0, 0, 0.68),
+      inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+
+  .glass-surface-lite {
+    background: linear-gradient(
+      180deg,
+      rgba(22, 24, 32, 0.58) 0%,
+      rgba(11, 12, 17, 0.48) 100%
+    );
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow:
+      0 12px 30px rgba(0, 0, 0, 0.44),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  .glass-pill {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  .glass-input {
+    background: rgba(255, 255, 255, 0.05);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  }
+
+  .glass-footer {
+    background: linear-gradient(
+      180deg,
+      rgba(14, 15, 21, 0.72) 0%,
+      rgba(6, 7, 10, 0.9) 100%
+    );
+    backdrop-filter: blur(22px) saturate(145%);
+    -webkit-backdrop-filter: blur(22px) saturate(145%);
+  }
+}
+
 /* Custom Text Selection */
 *::selection {
-  background-color: rgba(245, 158, 11, 0.25) !important;
+  background-color: rgba(245, 158, 11, 0.28) !important;
   color: #ffffff !important;
 }
 
 *::-moz-selection {
-  background-color: rgba(245, 158, 11, 0.25) !important;
+  background-color: rgba(245, 158, 11, 0.28) !important;
   color: #ffffff !important;
 }
 
@@ -39,22 +204,23 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #000000 !important;
+  background: #050608 !important;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.15) !important;
+  background: rgba(255, 255, 255, 0.16) !important;
   border-radius: 9999px !important;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(245, 158, 11, 0.5) !important;
+  background: rgba(251, 191, 36, 0.55) !important;
 }
 
 /* cmdk Command Palette Styles */
 .cmdk-dialog-overlay {
-  background-color: rgba(0, 0, 0, 0.75);
-  backdrop-filter: blur(12px);
+  background-color: rgba(5, 6, 8, 0.65);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -62,17 +228,32 @@ body {
 
 .cmdk-dialog-content {
   position: fixed;
-  top: 18%;
+  top: 6vh;
   left: 50%;
   transform: translateX(-50%);
-  width: 90vw;
+  width: 92vw;
   max-width: 600px;
-  background: #09090b;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: linear-gradient(
+    180deg,
+    rgba(20, 22, 29, 0.84) 0%,
+    rgba(9, 10, 14, 0.8) 100%
+  );
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  border: 1px solid rgba(255, 255, 255, 0.16);
   border-radius: 16px;
-  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.05);
+  box-shadow:
+    0 25px 55px -12px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 255, 255, 0.2);
   overflow: hidden;
   z-index: 101;
+}
+
+@media (min-width: 640px) {
+  .cmdk-dialog-content {
+    top: 18%;
+    width: 90vw;
+  }
 }
 
 [cmdk-group-heading] {
@@ -82,6 +263,6 @@ body {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.1em;
-  color: #71717a;
+  color: #a1a1aa;
   user-select: none;
 }

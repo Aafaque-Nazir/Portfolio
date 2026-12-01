@@ -43,8 +43,7 @@ const ProcessTimeline = () => {
       </div>
 
       <div className="relative max-w-4xl mx-auto">
-        {/* Background Vertical Line */}
-        <div className="absolute left-6 md:left-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-transparent via-accent/35 to-transparent -translate-x-1/2" />
+        <div className="absolute left-6 md:left-1/2 top-0 bottom-0 w-[1px] bg-gradient-to-b from-transparent via-accent/40 to-transparent -translate-x-1/2" />
 
         <div className="flex flex-col gap-10 md:gap-14">
           {steps.map((step, index) => {
@@ -64,30 +63,32 @@ const ProcessTimeline = () => {
                     0{index + 1}
                   </div>
                   {isEven && (
-                    <>
+                    <div className="glass-panel glass-panel-hover rounded-2xl p-5 inline-block text-right w-full">
                       <h3 className="text-lg font-bold text-white mb-1.5 font-sans">{step.title}</h3>
                       <p className="text-sm text-zinc-400 leading-relaxed font-normal font-sans">{step.description}</p>
-                    </>
+                    </div>
                   )}
                 </div>
 
                 {/* Center Node Icon */}
-                <div className="absolute left-6 md:left-1/2 -translate-x-1/2 top-0 md:top-1/2 md:-translate-y-1/2 w-10 h-10 md:w-11 md:h-11 rounded-full bg-zinc-950 border border-accent/35 flex items-center justify-center text-accent shadow-[0_4px_16px_rgba(0,0,0,0.8)] z-20">
+                <div className="absolute left-6 md:left-1/2 -translate-x-1/2 top-0 md:top-1/2 md:-translate-y-1/2 w-10 h-10 md:w-11 md:h-11 rounded-full glass-panel-accent flex items-center justify-center text-accent z-20">
                   {step.icon}
                 </div>
 
                 {/* Mobile Content & Desktop Right Side */}
                 <div className={`w-full md:w-1/2 pl-16 md:pl-10 ${!isEven ? "md:text-left" : "md:opacity-0 md:invisible"}`}>
-                  <div className="text-4xl font-mono font-black text-white/[0.04] absolute top-1 right-2 md:hidden">
+                  <div className="text-4xl font-mono font-black text-white/[0.04] absolute top-1 right-2 md:hidden pointer-events-none z-0">
                     0{index + 1}
                   </div>
-                  <div className="hidden md:block text-5xl font-mono font-black text-white/[0.04] absolute top-1/2 -translate-y-1/2 left-[54%]">
+                  <div className="hidden md:block text-5xl font-mono font-black text-white/[0.04] absolute top-1/2 -translate-y-1/2 left-[54%] pointer-events-none z-0">
                     {!isEven ? `0${index + 1}` : ""}
                   </div>
 
-                  <div className={!isEven ? "block md:block" : "block md:hidden"}>
-                    <h3 className="text-lg font-bold text-white mb-1.5 font-sans">{step.title}</h3>
-                    <p className="text-sm text-zinc-400 leading-relaxed font-normal font-sans">{step.description}</p>
+                  <div className={`relative z-10 ${!isEven ? "block md:block" : "block md:hidden"}`}>
+                    <div className="glass-panel glass-panel-hover rounded-2xl p-5">
+                      <h3 className="text-lg font-bold text-white mb-1.5 font-sans">{step.title}</h3>
+                      <p className="text-sm text-zinc-400 leading-relaxed font-normal font-sans">{step.description}</p>
+                    </div>
                   </div>
                 </div>
               </motion.div>

@@ -14,28 +14,25 @@ export default function NotFound() {
     <>
       <SEO section="notFound" noindex={true} />
 
-      <div className="relative min-h-[85vh] flex items-center justify-center bg-black text-white px-4 sm:px-6 lg:px-8 py-24 overflow-hidden">
-        {/* Subtle Ambient Radial Glow */}
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-white/[0.01] blur-[150px] pointer-events-none -z-0" />
+      <div className="relative min-h-[85vh] flex items-center justify-center bg-transparent text-white px-4 sm:px-6 lg:px-8 py-28 overflow-hidden">
+        <div className="relative max-w-xl w-full text-center z-10 glass-elevated rounded-3xl p-8 sm:p-10 overflow-hidden">
+          <div className="absolute top-0 left-1/4 right-1/4 h-[1px] bg-gradient-to-r from-transparent via-accent/55 to-transparent pointer-events-none" />
 
-        <div className="max-w-xl w-full text-center relative z-10">
-          {/* Status Badge */}
           <motion.div
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/[0.04] border border-accent/25 text-zinc-300 text-xs font-mono uppercase tracking-widest mb-6"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill border-accent/35 text-zinc-200 text-xs font-mono uppercase tracking-widest mb-6"
           >
             <span className="w-1.5 h-1.5 rounded-full bg-accent animate-ping" />
             <span>ERR_PAGE_NOT_FOUND</span>
           </motion.div>
 
-          {/* Big Monospace 404 Heading */}
           <motion.h1
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.4, delay: 0.1 }}
-            className="text-7xl sm:text-9xl font-black font-mono tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-300 to-zinc-700 leading-none mb-4 select-none"
+            className="text-7xl sm:text-9xl font-black font-mono tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-300 to-zinc-600 leading-none mb-4 select-none"
           >
             404
             <span className="sr-only"> — Page Not Found</span>
@@ -59,7 +56,6 @@ export default function NotFound() {
             The link you followed may be broken, out of date, or moved to a new route. Use the links below to navigate back to safe ground.
           </motion.p>
 
-          {/* Quick Action Buttons */}
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
@@ -76,7 +72,7 @@ export default function NotFound() {
 
             <Link
               to="/projects/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 font-medium text-xs uppercase tracking-wider transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill text-zinc-200 hover:text-white hover:bg-white/[0.1] hover:border-white/25 font-medium text-xs uppercase tracking-wider transition-all"
             >
               <RiCompassLine size={15} />
               <span>Projects</span>
@@ -84,14 +80,13 @@ export default function NotFound() {
 
             <Link
               to="/blog/"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white hover:border-zinc-700 font-medium text-xs uppercase tracking-wider transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl glass-pill text-zinc-200 hover:text-white hover:bg-white/[0.1] hover:border-white/25 font-medium text-xs uppercase tracking-wider transition-all"
             >
               <RiArticleLine size={15} />
               <span>Blog</span>
             </Link>
           </motion.div>
 
-          {/* Need help footer hint */}
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}

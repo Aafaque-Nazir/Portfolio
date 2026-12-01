@@ -22,7 +22,7 @@ const faqs = [
 
 const FAQItem = ({ faq, isOpen, onClick }) => {
   return (
-    <div className={`backdrop-blur-sm rounded-2xl overflow-hidden transition-all ${isOpen ? "border border-accent/35 bg-zinc-950/80 shadow-[0_4px_20px_rgba(0,0,0,0.5)]" : "border border-white/5 bg-zinc-950/40 hover:border-white/15"}`}>
+    <div className={`rounded-2xl overflow-hidden transition-all duration-200 ${isOpen ? "glass-panel-accent" : "glass-panel glass-panel-hover"}`}>
       <button
         type="button"
         onClick={onClick}

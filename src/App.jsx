@@ -6,6 +6,8 @@ import Footer from "./components/Footer";
 import Navbar from "./components/Navbar";
 import CommandMenu from "./components/CommandMenu";
 import SmoothScroll from "./components/SmoothScroll";
+import CursorLens from "./components/ui/CursorLens";
+import IntroLoader from "./components/ui/IntroLoader";
 import { LazyMotion, domAnimation, m, AnimatePresence } from "framer-motion";
 
 import Home from "./pages/Home";
@@ -18,7 +20,6 @@ const Blog = lazy(() => import("./pages/Blog"));
 const BlogPost = lazy(() => import("./pages/BlogPost"));
 const NotFound = lazy(() => import("./pages/NotFound"));
 
-// Page Transition Wrapper
 const PageWrapper = ({ children, sectionName }) => {
   return (
     <m.div
@@ -37,26 +38,35 @@ const PageWrapper = ({ children, sectionName }) => {
 function App() {
   const location = useLocation();
 
-  // Scroll to top on route change
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
 
   return (
     <LazyMotion features={domAnimation}>
-      <div className="relative min-h-screen overflow-x-hidden bg-black font-sans text-zinc-100 selection:bg-accent/25 selection:text-white">
+      <div className="relative min-h-screen overflow-x-hidden bg-[#050608] font-sans text-zinc-100 selection:bg-accent/25 selection:text-white">
+        {/* Atmospheric obsidian backdrop for subpages + global fine film grain */}
+        <div
+          aria-hidden="true"
+          className="ambient-backdrop fixed inset-0 z-0 pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="film-grain fixed inset-0 z-[5] pointer-events-none"
+        />
         <SmoothScroll />
+        <IntroLoader />
+        <CursorLens />
         <Navbar />
         <CommandMenu />
         <Toaster position="bottom-right" richColors theme="dark" closeButton />
 
-        <main>
+        <main className="relative z-10">
           <Suspense fallback={
             <div className="w-full min-h-screen flex items-center justify-center py-20 text-zinc-500 text-xs uppercase font-mono tracking-widest">
               <span className="animate-pulse">Loading...</span>
             </div>
           }>
-            {/* AnimatePresence for Page Transitions — initial={false} skips cold-boot delay */}
             <AnimatePresence mode="wait" initial={false}>
               <Routes location={location} key={location.pathname}>
                 <Route path="/" element={<PageWrapper sectionName="home"><Home /></PageWrapper>} />

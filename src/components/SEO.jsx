@@ -477,7 +477,7 @@ const SEO = ({ title, description, keywords, image, url, section, project, blogP
         }
       />
       <meta name="rating" content="general" />
-      <meta name="theme-color" content="#000000" />
+      <meta name="theme-color" content="#050608" />
 
       {/* Geo-Location Tags for Local SEO */}
       <meta name="geo.region" content="IN-MH" />

@@ -11,7 +11,6 @@ import { Search } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { NavLink, useLocation } from "react-router-dom";
 
-// Framer Motion Animation Variants for the liquid dynamic island expansion
 const menuVariants = {
   hidden: {
     opacity: 0,
@@ -47,9 +46,7 @@ export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false);
   const location = useLocation();
 
-  const toggleMenu = () => {
-    setMenuOpen((prev) => !prev);
-  };
+  const toggleMenu = () => setMenuOpen((prev) => !prev);
 
   const openCommandPalette = () => {
     window.dispatchEvent(new CustomEvent("openCommandMenu"));
@@ -71,12 +68,11 @@ export default function Navbar() {
 
   return (
     <>
-      {/* Background overlay when menu is open on mobile */}
       <AnimatePresence>
         {menuOpen && (
           <motion.div
             initial={{ opacity: 0 }}
-            animate={{ opacity: 0.6 }}
+            animate={{ opacity: 0.65 }}
             exit={{ opacity: 0 }}
             onClick={() => setMenuOpen(false)}
             className="fixed inset-0 bg-black/80 backdrop-blur-md z-40 lg:hidden"
@@ -89,7 +85,6 @@ export default function Navbar() {
         animate={{ opacity: 1, y: 0 }}
         className="fixed top-4 md:top-6 left-0 right-0 z-50 flex justify-center px-4 pointer-events-none select-none"
       >
-        {/* Dynamic Island Pill Container — Hairline 1px Obsidian Border & Clean Depth */}
         <motion.div
           layout
           transition={{
@@ -99,14 +94,12 @@ export default function Navbar() {
             mass: 0.75
           }}
           style={{ borderRadius: menuOpen ? "24px" : "9999px" }}
-          className={`flex flex-col bg-zinc-950/90 backdrop-blur-2xl border border-white/[0.12] shadow-[0_16px_40px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.08)] pointer-events-auto overflow-hidden transition-all duration-300 select-none ${
+          className={`flex flex-col glass-elevated pointer-events-auto overflow-hidden transition-all duration-300 select-none ${
             menuOpen ? "w-[calc(100vw-32px)] max-w-[360px] p-5" : "px-2.5 py-1.5"
           }`}
         >
-          {/* Top Row / Resting State */}
           <div className="flex items-center justify-between w-full gap-2">
-
-            {/* Desktop Navbar Menu (Hidden on Mobile) */}
+            {/* Desktop Navbar */}
             <nav className="hidden lg:flex items-center gap-1 select-none">
               {navItems.map((item) => (
                 <NavLink
@@ -123,7 +116,7 @@ export default function Navbar() {
                       {isActive && (
                         <motion.div
                           layoutId="activeNavTabPC"
-                          className="absolute inset-0 bg-white/[0.08] rounded-full border border-white/[0.1]"
+                          className="absolute inset-0 bg-white/[0.1] rounded-full border border-white/[0.16] shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
                           transition={{ type: "spring", bounce: 0.15, duration: 0.5 }}
                         >
                           <div className="absolute bottom-0 left-1/4 right-1/4 h-[1.5px] bg-accent rounded-full" />
@@ -137,33 +130,31 @@ export default function Navbar() {
 
               <div className="w-[1px] h-3.5 bg-white/10 mx-1.5" />
 
-              {/* Command Palette Trigger Badge */}
               <button
                 type="button"
                 onClick={openCommandPalette}
-                className="group flex items-center gap-2 px-2.5 py-1 rounded-full text-xs text-zinc-400 hover:text-white bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.08] hover:border-accent/35 transition-all cursor-pointer active:scale-95 select-none"
+                className="group flex items-center gap-2 px-2.5 py-1 rounded-full text-xs text-zinc-300 hover:text-white glass-pill hover:border-accent/40 transition-all cursor-pointer active:scale-95 select-none"
                 title="Search & Commands (Ctrl+K)"
                 aria-label="Search and commands"
               >
-                <Search size={12} className="text-zinc-400 group-hover:text-accent transition-colors" />
-                <kbd className="text-[10px] font-mono text-zinc-400 group-hover:text-zinc-200 bg-white/5 px-1 py-0.2 rounded border border-white/10">
+                <Search size={12} className="text-zinc-400 group-hover:text-accent transition-colors shrink-0" />
+                <kbd className="text-[10px] font-sans font-medium leading-none text-zinc-300 group-hover:text-white bg-white/5 px-1.5 py-0.5 rounded border border-white/10 whitespace-nowrap">
                   ⌘K
                 </kbd>
               </button>
 
-              {/* Resume download */}
               <a
                 href="/Aafaque_Nazir_Resume.pdf"
                 download
                 aria-label="Download Resume"
                 title="Download Resume PDF"
-                className="relative p-2 rounded-full text-zinc-400 hover:text-accent hover:bg-white/5 transition-all select-none"
+                className="relative p-2 rounded-full text-zinc-400 hover:text-accent hover:bg-white/[0.06] transition-all select-none"
               >
                 <PiReadCvLogoFill size={16} />
               </a>
             </nav>
 
-            {/* Mobile Bar View (Hidden on PC/Tablet when Expanded) */}
+            {/* Mobile Bar */}
             {!menuOpen && (
               <div className="lg:hidden flex items-center justify-between w-full gap-4 px-2 py-0.5 select-none">
                 <div className="flex items-center gap-2">
@@ -176,17 +167,17 @@ export default function Navbar() {
                       initial={{ y: 4, opacity: 0 }}
                       animate={{ y: 0, opacity: 1 }}
                       exit={{ y: -4, opacity: 0 }}
-                      className="text-[10px] font-semibold tracking-wider text-zinc-200 uppercase font-mono select-none"
+                      className="text-[10px] font-semibold tracking-wider text-zinc-100 uppercase font-mono select-none"
                     >
                       {activeItemName}
                     </motion.span>
                   </AnimatePresence>
                 </div>
 
-                <div className="flex items-center gap-1 pl-2 border-l border-white/10">
+                <div className="flex items-center gap-0.5 pl-2 border-l border-white/10">
                   <button
                     onClick={openCommandPalette}
-                    className="p-1.5 text-zinc-300 hover:text-white transition-colors"
+                    className="p-2 text-zinc-300 hover:text-white transition-colors"
                     aria-label="Search"
                     title="Search"
                   >
@@ -196,13 +187,13 @@ export default function Navbar() {
                     href="/Aafaque_Nazir_Resume.pdf"
                     download
                     aria-label="Download Resume"
-                    className="p-1.5 text-zinc-300 hover:text-white transition-colors"
+                    className="p-2 text-zinc-300 hover:text-white transition-colors"
                   >
                     <PiReadCvLogoFill size={14} />
                   </a>
                   <button
                     onClick={toggleMenu}
-                    className="p-1.5 text-zinc-300 hover:text-white transition-colors"
+                    className="p-2 text-zinc-300 hover:text-white transition-colors"
                     aria-label="Open Menu"
                   >
                     <FaBars size={14} />
@@ -211,14 +202,14 @@ export default function Navbar() {
               </div>
             )}
 
-            {/* Expanded Header View (Only visible when Expanded) */}
+            {/* Expanded Header (Mobile) */}
             {menuOpen && (
               <div className="flex justify-between items-center w-full pb-3 border-b border-white/10 select-none">
                 <span className="text-zinc-400 font-semibold tracking-wider uppercase text-[10px] font-mono">Navigation</span>
                 <button
                   onClick={toggleMenu}
                   aria-label="Close navigation menu"
-                  className="text-zinc-300 bg-white/5 p-1.5 rounded-full border border-white/10 hover:text-white transition-all active:scale-95"
+                  className="text-zinc-300 glass-pill p-1.5 rounded-full hover:text-white transition-all active:scale-95"
                 >
                   <FaTimes size={12} />
                 </button>
@@ -226,7 +217,6 @@ export default function Navbar() {
             )}
           </div>
 
-          {/* Expanded State Content (Mobile) */}
           <AnimatePresence>
             {menuOpen && (
               <motion.div
@@ -236,23 +226,21 @@ export default function Navbar() {
                 exit="hidden"
                 className="lg:hidden flex flex-col gap-3 mt-3 relative z-10 w-full select-none"
               >
-                {/* Search trigger button in mobile menu */}
                 <button
                   type="button"
                   onClick={() => {
                     setMenuOpen(false);
                     openCommandPalette();
                   }}
-                  className="flex items-center justify-between w-full py-2.5 px-3 rounded-xl bg-white/[0.04] border border-white/10 text-xs text-zinc-300 hover:text-white"
+                  className="flex items-center justify-between w-full py-2.5 px-3 rounded-xl glass-pill text-xs text-zinc-300 hover:text-white"
                 >
                   <span className="flex items-center gap-2">
                     <Search size={14} className="text-zinc-400" />
                     <span>Search or jump to...</span>
                   </span>
-                  <kbd className="text-[10px] font-mono text-zinc-400 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">⌘K</kbd>
+                  <kbd className="text-[10px] font-sans font-medium text-zinc-400 bg-white/5 px-1.5 py-0.5 rounded border border-white/10">⌘K</kbd>
                 </button>
 
-                {/* Navigation Links */}
                 <ul className="flex flex-col gap-1">
                   {navItems.map((item) => (
                     <motion.li key={item.name} variants={itemVariants}>
@@ -261,8 +249,8 @@ export default function Navbar() {
                         onClick={() => setMenuOpen(false)}
                         className={({ isActive }) =>
                           `group relative flex items-center justify-between w-full py-2 px-3 text-sm font-medium transition-all rounded-lg select-none ${isActive
-                            ? "text-white bg-white/[0.08] border border-white/10"
-                            : "text-zinc-400 hover:text-white hover:bg-white/[0.03] border border-transparent"
+                            ? "text-white bg-white/[0.08] border border-white/15"
+                            : "text-zinc-400 hover:text-white hover:bg-white/[0.04] border border-transparent"
                           }`
                         }
                       >
@@ -283,20 +271,17 @@ export default function Navbar() {
                   ))}
                 </ul>
 
-                {/* Footer block */}
                 <motion.div variants={itemVariants} className="pt-3 border-t border-white/10 flex flex-col gap-3">
-                  {/* Download CV */}
                   <a
                     href="/Aafaque_Nazir_Resume.pdf"
                     download
                     aria-label="Download Aafaque Nazir Resume"
-                    className="flex items-center justify-center gap-2 w-full text-zinc-300 hover:text-white transition-all border border-white/10 hover:border-white/20 rounded-lg py-2 text-[11px] font-medium tracking-wide uppercase bg-white/[0.03]"
+                    className="flex items-center justify-center gap-2 w-full text-zinc-200 hover:text-white transition-all glass-pill hover:border-accent/40 rounded-lg py-2 text-[11px] font-medium tracking-wide uppercase"
                   >
                     <PiReadCvLogoFill size={14} />
                     <span>Download Resume PDF</span>
                   </a>
 
-                  {/* Social links */}
                   <div className="flex justify-center gap-2">
                     {[
                       { icon: RiGithubFill, href: "https://github.com/Aafaque-Nazir", label: "Visit GitHub Profile" },
@@ -309,7 +294,7 @@ export default function Navbar() {
                         target="_blank"
                         rel="noopener noreferrer"
                         aria-label={item.label}
-                        className="text-zinc-400 hover:text-white transition-all p-2 rounded-lg bg-white/[0.02] border border-white/5 flex items-center justify-center hover:bg-white/[0.06]"
+                        className="text-zinc-400 hover:text-white transition-all p-2 rounded-lg glass-pill flex items-center justify-center"
                       >
                         <item.icon size={16} />
                       </a>
@@ -323,7 +308,6 @@ export default function Navbar() {
               </motion.div>
             )}
           </AnimatePresence>
-
         </motion.div>
       </motion.header>
     </>

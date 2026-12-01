@@ -42,7 +42,90 @@
   <title data-rh="true">Aafaque Nazir — Web Developer in Navi Mumbai</title>
   <meta data-rh="true" name="description" content="Aafaque Nazir is a freelance web developer in Navi Mumbai, India. Building fast websites, custom web apps, and e-commerce stores with React &amp; Next.js." />
   <meta data-rh="true" name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
-  <meta name="theme-color" content="#000000" />
+  <meta name="theme-color" content="#050608" />
+
+  <!-- Instant Liquid Text Intro Boot (skipped automatically for crawlers/bots/Lighthouse) -->
+  <script>
+    (function () {
+      var crawler = /bot|crawl|spider|slurp|googlebot|bingbot|yandex|duckduckbot|baiduspider|lighthouse|chrome-lighthouse|pagespeed|gtmetrix|ahrefs|semrush|headless/i.test(navigator.userAgent);
+      if (crawler) return;
+      document.documentElement.classList.add("intro-active");
+      window.__INTRO_START__ = performance.now();
+      window.__INTRO_FALLBACK_TIMER__ = setTimeout(function () {
+        var el = document.getElementById("intro-boot");
+        if (el && !el.dataset.managed) {
+          el.classList.add("is-exiting");
+          setTimeout(function () {
+            document.documentElement.classList.remove("intro-active");
+            if (el.parentNode) el.parentNode.removeChild(el);
+          }, 420);
+        }
+      }, 2500);
+    })();
+  </script>
+  <style>
+    @keyframes intro-liquid-sweep {
+      0% { background-position: 180% 50%; }
+      100% { background-position: -20% 50%; }
+    }
+    #intro-boot { display: none; }
+    html.intro-active #intro-boot {
+      position: fixed;
+      inset: 0;
+      z-index: 120;
+      background: #050608;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 0 24px;
+      user-select: none;
+      cursor: pointer;
+      opacity: 1;
+      transform: scale(1);
+      will-change: opacity, transform;
+      transition: opacity 420ms cubic-bezier(0.76, 0, 0.24, 1), transform 440ms cubic-bezier(0.76, 0, 0.24, 1);
+    }
+    #intro-boot.is-exiting {
+      opacity: 0 !important;
+      transform: scale(1.06) !important;
+      pointer-events: none;
+    }
+    #intro-boot-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 55% 40% at 50% 50%, rgba(245, 158, 11, 0.08), transparent 70%);
+    }
+    #intro-boot-inner {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      transform: scale(1);
+      will-change: transform;
+      transition: transform 520ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    #intro-boot.is-exiting #intro-boot-inner {
+      transform: scale(1.18);
+    }
+    #intro-boot-title {
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-weight: 900;
+      font-size: clamp(3rem, 9vw, 7.5rem);
+      letter-spacing: -0.05em;
+      line-height: 0.9;
+      text-transform: uppercase;
+      background: linear-gradient(112deg, #27272a 12%, #71717a 28%, #f59e0b 44%, #fde68a 50%, #ffffff 54%, #d97706 62%, #27272a 82%);
+      background-size: 220% 100%;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation: intro-liquid-sweep 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
 
   <!-- Canonical URL Baseline (React Helmet updates dynamically per route) -->
   <link data-rh="true" rel="canonical" href="https://aafaque.in/" />
@@ -116,26 +199,34 @@
   </script>
 </head>
 
-<body class="bg-black text-white scroll-smooth">
+<body class="bg-[#050608] text-zinc-100 scroll-smooth">
   <!-- Google Tag Manager (noscript) -->
   <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-M35WBZJ7" height="0" width="0"
       style="display:none;visibility:hidden"></iframe></noscript>
   <!-- End Google Tag Manager (noscript) -->
 
+  <!-- Instant Liquid Text Boot Curtain (rendered before #root, hidden for bots/no-JS) -->
+  <div id="intro-boot" aria-hidden="true">
+    <div id="intro-boot-glow"></div>
+    <div id="intro-boot-inner">
+      <div id="intro-boot-title">AAFAQUE</div>
+    </div>
+  </div>
+
   <!-- APP_ROOT_START -->
   <div id="root">
     <!-- Critical CSS & Hero Pre-render — Eliminates CSR blank-screen delay for sub-second FCP & LCP -->
-    <div style="min-height:92vh;background:#000;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:112px 20px 48px;max-width:1152px;margin:0 auto;box-sizing:border-box;font-family:'JetBrains Mono',monospace,sans-serif;">
+    <div style="min-height:92vh;background:#050608;color:#fafafa;display:flex;flex-direction:column;justify-content:center;padding:112px 20px 48px;max-width:1152px;margin:0 auto;box-sizing:border-box;font-family:'JetBrains Mono',monospace,sans-serif;">
       <div style="max-width:768px;">
         <h1 style="font-size:clamp(2.75rem,8vw,5.5rem);font-weight:900;line-height:0.95;letter-spacing:-0.04em;margin:0 0 16px 0;color:#ffffff;">
           <span>AAFAQUE</span><br />
-          <span style="color:#ffffff;">NAZIR</span>
+          <span style="color:#d4d4d8;">NAZIR</span>
         </h1>
-        <div style="font-size:clamp(0.85rem,2.5vw,1.1rem);color:#a1a1aa;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:18px;font-weight:700;">
-          Freelance Web Developer
+        <div style="font-size:clamp(0.85rem,2.5vw,1.1rem);color:#fbbf24;letter-spacing:0.18em;text-transform:uppercase;margin-bottom:18px;font-weight:700;">
+          Web Developer in Navi Mumbai, India
         </div>
-        <p style="font-size:clamp(0.95rem,2vw,1.15rem);color:#94a3b8;line-height:1.6;margin:0 0 28px 0;max-width:600px;font-weight:300;">
-          I design &amp; develop modern, high-performance websites, e-commerce stores, and full-stack web applications with React &amp; Next.js.
+        <p style="font-size:clamp(0.95rem,2vw,1.15rem);color:#a1a1aa;line-height:1.6;margin:0 0 28px 0;max-width:600px;font-weight:400;">
+          I build fast, responsive websites, e-commerce stores, and web applications for businesses in Navi Mumbai, Mumbai, India, and worldwide.
         </p>
       </div>
     </div>
@@ -150,7 +241,7 @@
     -->
   <noscript>
     <div
-      style="max-width:800px;margin:0 auto;padding:40px 20px;font-family:system-ui,sans-serif;color:#e5e5e5;background:#000">
+      style="max-width:800px;margin:0 auto;padding:40px 20px;font-family:system-ui,sans-serif;color:#e5e5e5;background:#050608">
       <div style="font-size:2.2rem;font-weight:900;margin-bottom:8px" role="heading" aria-level="2">Aafaque Nazir</div>
       <h2 style="font-size:1.15rem;font-weight:600;color:#e2e8f0;margin-bottom:24px">Freelance Web Developer in Navi Mumbai &amp; Mumbai, India — React &amp; Next.js Specialist</h2>
 

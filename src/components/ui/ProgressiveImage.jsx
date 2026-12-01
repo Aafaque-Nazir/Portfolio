@@ -25,14 +25,14 @@ const ProgressiveImage = ({ src, alt, className = "", imgClassName = "", ...prop
   }, [src]);
 
   return (
-    <div className={`relative w-full h-full overflow-hidden bg-zinc-900/40 ${className}`}>
+    <div className={`relative w-full h-full overflow-hidden ${className}`}>
       <AnimatePresence>
         {!isLoaded && (
           <motion.div
             initial={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.5 }}
-            className="absolute inset-0 z-10 bg-white/[0.03] animate-pulse"
+            className="absolute inset-0 z-10 bg-white/[0.04] animate-pulse"
           />
         )}
       </AnimatePresence>
@@ -44,7 +44,7 @@ const ProgressiveImage = ({ src, alt, className = "", imgClassName = "", ...prop
           transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           src={currentSrc}
           alt={alt}
-          className={`w-full h-full object-cover ${imgClassName}`}
+          className={imgClassName || "w-full h-full object-cover"}
           {...props}
         />
       )}
