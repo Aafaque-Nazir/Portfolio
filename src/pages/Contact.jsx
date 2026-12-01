@@ -109,22 +109,30 @@ const Contact = () => {
       className="relative w-full pt-24 sm:pt-32 pb-20 flex flex-col justify-start items-center bg-transparent min-h-screen"
     >
       <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col justify-center">
-        <div className="text-center mb-10 sm:mb-12 max-w-2xl mx-auto">
-          <motion.h1
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight text-white uppercase mb-3 font-sans"
-          >
-            Get in Touch
-          </motion.h1>
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.08 }}
-            className="text-zinc-400 text-sm sm:text-base font-normal leading-relaxed font-sans"
-          >
-            Have a project in mind, need a modern web application, or want to collaborate? Send a message below or reach out directly.
-          </motion.p>
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-10 sm:mb-12">
+          <div className="max-w-2xl">
+            <span className="text-[11px] font-mono uppercase tracking-[0.18em] text-accent font-semibold block mb-2">
+              Contact · Replies within 24h
+            </span>
+            <motion.h1
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="text-3xl sm:text-5xl font-black tracking-tight text-white uppercase leading-[0.96] font-sans"
+            >
+              Get in Touch
+            </motion.h1>
+            <motion.p
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.08 }}
+              className="text-zinc-400 text-sm sm:text-base font-light leading-relaxed mt-3 font-sans"
+            >
+              Have a project in mind, need a custom web app, or want to talk through your idea? Send a message below or reach out directly.
+            </motion.p>
+          </div>
+          <span className="self-start lg:self-end text-xs font-mono text-zinc-400">
+            Navi Mumbai, India · UTC +5:30
+          </span>
         </div>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">

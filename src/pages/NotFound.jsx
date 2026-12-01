@@ -22,10 +22,9 @@ export default function NotFound() {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3 }}
-            className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill border-accent/35 text-zinc-200 text-xs font-mono uppercase tracking-widest mb-6"
+            className="inline-flex items-center gap-2 px-3 py-1 rounded-full glass-pill border-accent/35 text-accent text-xs font-mono uppercase tracking-widest mb-6"
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-accent animate-ping" />
-            <span>ERR_PAGE_NOT_FOUND</span>
+            <span>404 · Page Not Found</span>
           </motion.div>
 
           <motion.h1
@@ -44,7 +43,7 @@ export default function NotFound() {
             transition={{ duration: 0.4, delay: 0.15 }}
             className="text-lg sm:text-xl font-semibold text-white mb-3"
           >
-            This page has drifted off the radar.
+            Page not found.
           </motion.p>
 
           <motion.p
@@ -53,7 +52,7 @@ export default function NotFound() {
             transition={{ duration: 0.4, delay: 0.2 }}
             className="text-xs sm:text-sm text-zinc-400 font-light leading-relaxed max-w-md mx-auto mb-8"
           >
-            The link you followed may be broken, out of date, or moved to a new route. Use the links below to navigate back to safe ground.
+            The link may be broken or moved. Use the links below to get back to the main site.
           </motion.p>
 
           <motion.div

@@ -28,7 +28,6 @@ const containerVariants = {
 const Home = () => {
   const navigate = useNavigate();
   const [istTime, setIstTime] = useState("--:--:--");
-  const [activeFrameIdx, setActiveFrameIdx] = useState(0);
 
   useEffect(() => {
     const updateClock = () => {
@@ -54,7 +53,6 @@ const Home = () => {
   const featuredProjects = projects.slice(0, 3);
   const spotlightProject = featuredProjects[0];
   const secondaryProjects = featuredProjects.slice(1);
-  const activeFrame = featuredProjects[activeFrameIdx] || spotlightProject;
 
   const serviceRows = [
     {
@@ -177,96 +175,6 @@ const Home = () => {
                 </a>
               </div>
             </div>
-
-            {/* Right Work-in-Frame Interactive Preview (5 cols) */}
-            {activeFrame && (
-              <div className="lg:col-span-5 min-w-0">
-                <div className="relative rounded-2xl glass-elevated overflow-hidden">
-                  <div className="absolute top-0 left-1/4 right-1/4 h-[1px] bg-gradient-to-r from-transparent via-accent/60 to-transparent pointer-events-none" />
-
-                  {/* Frame Header + Switcher */}
-                  <div className="px-3.5 sm:px-4 py-2.5 border-b border-white/10 bg-white/[0.03] flex items-center justify-between gap-2">
-                    <span className="text-[10px] font-mono uppercase tracking-[0.18em] text-zinc-400">
-                      Featured Build · 0{activeFrameIdx + 1}
-                    </span>
-                    <div className="flex items-center gap-1" role="tablist" aria-label="Featured build preview switcher">
-                      {featuredProjects.map((proj, idx) => {
-                        const isCurrent = idx === activeFrameIdx;
-                        return (
-                          <button
-                            key={proj.id}
-                            type="button"
-                            role="tab"
-                            aria-selected={isCurrent}
-                            aria-label={`Preview ${proj.title}`}
-                            onClick={() => setActiveFrameIdx(idx)}
-                            className={`px-2 py-0.5 rounded-md font-mono text-[10px] transition-all cursor-pointer ${
-                              isCurrent
-                                ? "bg-amber-500/20 text-accent border border-accent/45 font-semibold"
-                                : "text-zinc-400 hover:text-zinc-200 border border-transparent hover:bg-white/[0.05]"
-                            }`}
-                          >
-                            0{idx + 1}
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Interactive Build Showcase Stage */}
-                  <div
-                    onClick={() => navigate(`/projects/${activeFrame.id}/`)}
-                    data-cursor-label="CASE STUDY ↗"
-                    className="group/frame relative h-40 sm:h-44 p-5 overflow-hidden bg-[#06080b] cursor-pointer flex items-center justify-center"
-                  >
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(251,191,36,0.08),transparent_68%)]"
-                    />
-                    <motion.img
-                      key={activeFrame.id}
-                      src={activeFrame.image}
-                      alt={activeFrame.title}
-                      loading="eager"
-                      decoding="async"
-                      width="320"
-                      height="320"
-                      initial={{ opacity: 0.35, scale: 0.96 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-                      className="relative z-10 max-h-28 sm:max-h-32 w-auto object-contain [mask-image:radial-gradient(circle_at_center,black_55%,transparent_98%)] transition-transform duration-500 group-hover/frame:scale-105"
-                    />
-                    {activeFrame.lighthouse?.perf && (
-                      <span className="absolute top-2.5 right-2.5 z-20 px-2.5 py-0.5 rounded-md bg-emerald-950/85 backdrop-blur-md border border-emerald-400/30 text-[10px] font-mono text-emerald-300 font-semibold">
-                        {activeFrame.lighthouse.perf}/100 Lighthouse
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Frame Footer Caption */}
-                  <Link
-                    to={`/projects/${activeFrame.id}/`}
-                    data-cursor-label="VIEW PROJECT ↗"
-                    className="group p-3.5 sm:p-4 border-t border-white/10 bg-white/[0.02] hover:bg-white/[0.05] transition-colors flex items-center justify-between gap-3"
-                  >
-                    <div className="min-w-0">
-                      <span className="block text-[10px] font-mono uppercase tracking-wider text-accent truncate">
-                        {activeFrame.category}
-                      </span>
-                      <p className="text-sm sm:text-base font-bold text-white truncate mt-0.5">
-                        {activeFrame.title}
-                      </p>
-                      <p className="text-[11px] font-mono text-zinc-400 truncate mt-0.5">
-                        {activeFrame.techStack.slice(0, 3).join(" · ")}
-                      </p>
-                    </div>
-                    <span className="w-9 h-9 rounded-full glass-pill group-hover:border-accent/45 text-zinc-300 group-hover:text-accent flex items-center justify-center shrink-0 transition-colors">
-                      <ArrowUpRight className="w-4 h-4" />
-                    </span>
-                  </Link>
-                </div>
-              </div>
-            )}
           </motion.div>
 
           {/* Compact Architectural Hairline Telemetry Strip */}
@@ -281,7 +189,7 @@ const Home = () => {
                   {projects.length}<span className="text-accent">+</span>
                 </span>
                 <span className="text-[10px] sm:text-[11px] font-mono text-zinc-400 text-right">
-                  Shipped Builds
+                  Projects Built
                 </span>
               </button>
 
@@ -290,7 +198,7 @@ const Home = () => {
                   <span className="text-accent">&lt;</span>1s
                 </span>
                 <span className="text-[10px] sm:text-[11px] font-mono text-zinc-400 text-right">
-                  First Paint
+                  Load Time
                 </span>
               </div>
 
@@ -368,8 +276,8 @@ const Home = () => {
                 <span className="text-white font-medium">Frontend &amp; Full-Stack</span>
               </div>
               <div className="flex justify-between gap-3 flex-wrap">
-                <span className="text-zinc-500">Experience:</span>
-                <span>Self-Driven Builder</span>
+                <span className="text-zinc-500">Approach:</span>
+                <span>Built from Scratch</span>
               </div>
             </div>
           </div>
@@ -635,7 +543,7 @@ const Home = () => {
               What I Do
             </h2>
             <p className="text-zinc-400 text-sm md:text-base font-light leading-relaxed mb-6">
-              From sharp business websites to full-stack web apps and digital storefronts — built cleanly from scratch without bloated templates.
+              From business websites to full-stack web apps and online stores — built cleanly from scratch without bloated templates.
             </p>
             <Link
               to="/services/"

@@ -9,23 +9,23 @@ import {
 
 const steps = [
   {
-    title: "Discovery & Scope",
-    description: "Understanding your project goals, user requirements, and timeline to define clean deliverables and milestones.",
+    title: "Planning & Goals",
+    description: "Understanding your project goals, features, and timeline to set clear deliverables.",
     icon: <MessageSquare size={18} />,
   },
   {
-    title: "Architecture & UI",
-    description: "Planning the data structure, component hierarchy, and building an accessible, responsive interface.",
+    title: "Design & Structure",
+    description: "Planning the layout and database structure, and building a responsive interface.",
     icon: <Layout size={18} />,
   },
   {
-    title: "Development & Testing",
-    description: "Writing clean, modular code with React/Next.js and backend integrations, focusing on performance and reliability.",
+    title: "Coding & Testing",
+    description: "Writing clean code with React/Next.js and backend APIs, checking speed and edge cases.",
     icon: <Code2 size={18} />,
   },
   {
-    title: "Deployment & Delivery",
-    description: "Configuring production builds, SEO metadata, automated deployments, and post-launch verification.",
+    title: "Launch & Support",
+    description: "Setting up production builds, SEO metadata, live deployment, and post-launch support.",
     icon: <CheckCircle2 size={18} />,
   },
 ];

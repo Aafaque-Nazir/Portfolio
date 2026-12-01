@@ -5,7 +5,7 @@ import ProgressiveImage from "./ProgressiveImage";
 import { RiFolder3Fill, RiArrowLeftLine, RiExternalLinkLine } from "react-icons/ri";
 import { projects } from "../../data/projects";
 
-function ProjectCard({ project }) {
+export function ProjectCard({ project }) {
     const navigate = useNavigate();
 
     const handleCardClick = () => {
@@ -140,25 +140,25 @@ export function ProjectShowcase({ selectedFolder: externalFolder, setSelectedFol
                                 <div className="relative w-full glass-panel glass-panel-hover rounded-2xl overflow-hidden group-hover:-translate-y-1">
                                     <div className="absolute top-0 left-6 w-20 h-0.5 bg-accent/80 group-hover:bg-accent rounded-b transition-colors z-10" />
 
-                                    <div className="relative w-full h-28 overflow-hidden bg-white/[0.02] border-b border-white/10">
-                                        <div className="absolute inset-0 flex gap-1.5 p-2.5">
-                                            {folder.projects.slice(0, 3).map((p) => (
-                                                <div
-                                                    key={p.id}
-                                                    className="relative flex-1 rounded-lg overflow-hidden border border-white/10 bg-black/45 flex items-center justify-center p-1.5 opacity-80 group-hover:opacity-100 transition-opacity"
-                                                >
-                                                    <ProgressiveImage
-                                                        src={p.image}
-                                                        alt={p.title}
-                                                        loading="lazy"
-                                                        decoding="async"
-                                                        className="w-full h-full"
-                                                        imgClassName="w-full h-full object-contain"
-                                                    />
-                                                </div>
-                                            ))}
+                                        <div className="relative w-full h-28 overflow-hidden bg-[#06080b] border-b border-white/10">
+                                            <div className="absolute inset-0 flex gap-1.5 p-2.5">
+                                                {folder.projects.slice(0, 3).map((p) => (
+                                                    <div
+                                                        key={p.id}
+                                                        className="relative flex-1 rounded-lg overflow-hidden border border-white/10 bg-[#06080b] flex items-center justify-center p-1.5 opacity-85 group-hover:opacity-100 transition-opacity"
+                                                    >
+                                                        <ProgressiveImage
+                                                            src={p.image}
+                                                            alt={p.title}
+                                                            loading="lazy"
+                                                            decoding="async"
+                                                            className="w-full h-full flex items-center justify-center"
+                                                            imgClassName="max-h-full max-w-full object-contain [mask-image:radial-gradient(circle_at_center,black_55%,transparent_98%)]"
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
                                         </div>
-                                    </div>
 
                                     <div className="p-4 sm:p-5">
                                         <div className="flex items-center justify-between mb-2.5">

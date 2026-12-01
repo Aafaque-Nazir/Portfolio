@@ -67,7 +67,7 @@ const SEO = ({ title, description, keywords, image, url, section, project, blogP
     notFound: {
       title: "404: Page Not Found — Aafaque Nazir",
       description:
-        "The page you are looking for does not exist. Explore portfolio projects, web development services, or architecture blog articles by Aafaque Nazir.",
+        "The page you are looking for does not exist. Explore portfolio projects, web development services, or blog articles by Aafaque Nazir.",
       keywords: "404 page not found, aafaque nazir",
     },
   };

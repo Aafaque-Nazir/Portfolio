@@ -158,7 +158,7 @@ const ArchitectureDiagram = ({ title, nodes, caption }) => {
   return (
     <div className="my-8 rounded-xl glass-panel p-5 sm:p-6">
       <div className="text-xs font-mono font-medium uppercase tracking-wider text-zinc-400 mb-4">
-        {title || "Architecture Flow"}
+        {title || "How It Works"}
       </div>
 
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
@@ -421,7 +421,7 @@ export default function BlogPost() {
         className="fixed top-0 left-0 right-0 h-[2px] bg-accent origin-left z-50 opacity-95"
       />
 
-      <div className="min-h-screen bg-transparent text-white pt-28 pb-20 px-4 sm:px-6 lg:px-8">
+      <div className="min-h-screen bg-transparent text-white pt-24 sm:pt-32 pb-20 px-4 sm:px-6 lg:px-8">
         <article className="max-w-3xl mx-auto">
           <nav aria-label="Breadcrumb" className="flex items-center justify-between text-xs font-mono text-zinc-400 mb-8">
             <Link
@@ -498,7 +498,7 @@ export default function BlogPost() {
           {post?.quickAnswer && (
             <div className="mb-10 p-5 rounded-xl glass-panel-accent border-l-2 border-l-accent">
               <div className="text-[11px] font-mono uppercase tracking-wider text-accent font-medium mb-2">
-                Executive Summary
+                Quick Summary
               </div>
               <p className="text-xs sm:text-sm text-zinc-200 leading-relaxed font-light">
                 {renderFormattedText(post.quickAnswer)}
@@ -652,7 +652,7 @@ export default function BlogPost() {
           {relatedProject && (
             <div className="mt-14 p-6 rounded-2xl glass-panel-accent border-l-2 border-l-accent/80">
               <div className="text-[10px] font-mono uppercase tracking-wider text-accent mb-2">
-                Related Project Architecture
+                Related Project
               </div>
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
