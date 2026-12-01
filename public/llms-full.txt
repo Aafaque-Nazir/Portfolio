@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Handling Webhook Idempotency in Stripe and Razorpay: Preventing Double Charges and Duplicate Orders**
+  URL: https://aafaque.in/blog/handling-webhook-idempotency-stripe-razorpay/
+  Summary: Learn how to handle Stripe and Razorpay webhook idempotency in Node.js to stop duplicate orders, double charges, and race conditions.
 - **Building Multi-Currency Stripe Checkout with Next.js 15 and Server Actions**
   URL: https://aafaque.in/blog/building-multi-currency-stripe-checkout-nextjs-15-server-actions/
   Summary: Learn how to build a secure international e-commerce payment flow using Next.js 15 Server Actions and Stripe multi-currency processing.

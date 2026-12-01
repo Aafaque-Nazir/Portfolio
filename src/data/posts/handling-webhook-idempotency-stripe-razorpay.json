@@ -1,0 +1,131 @@
+{
+  "id": "handling-webhook-idempotency-stripe-razorpay",
+  "slug": "handling-webhook-idempotency-stripe-razorpay",
+  "title": "Handling Webhook Idempotency in Stripe and Razorpay: Preventing Double Charges and Duplicate Orders",
+  "seoTitle": "Webhook Idempotency in Stripe and Razorpay Guide",
+  "description": "Learn how to handle Stripe and Razorpay webhook idempotency in Node.js to stop duplicate orders, double charges, and race conditions.",
+  "publishedAt": "2026-12-01",
+  "updatedAt": "2026-12-01",
+  "readTime": "7 min read",
+  "category": "Backend & Database",
+  "tags": [
+    "Stripe",
+    "Razorpay",
+    "Node.js",
+    "PostgreSQL",
+    "Webhooks"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "Webhook idempotency guarantees that receiving the same event multiple times produces the exact same outcome as receiving it once. By storing incoming event IDs in an atomic PostgreSQL transaction with a unique constraint before running business logic, you prevent duplicate orders and double fulfillment.",
+  "relatedProjectId": 2,
+  "faqs": [
+    {
+      "question": "How do Stripe and Razorpay retry failed webhooks?",
+      "answer": "Both providers use exponential backoff over hours or days. If your endpoint times out or returns a non-200 HTTP code, they will re-send the identical payload with the same event ID."
+    },
+    {
+      "question": "Can I use an in-memory cache like Redis instead of a database table for idempotency?",
+      "answer": "Redis works well as a fast lock, but critical payment records require ACID guarantees. If Redis loses data during a restart or cluster failover, duplicate events could bypass your check. A primary database table with a unique constraint is the safest approach."
+    },
+    {
+      "question": "Should I return HTTP 200 before or after completing order fulfillment?",
+      "answer": "Acknowledge the webhook with an HTTP 200 response immediately after persisting the event record and updating the order status in a database transaction. If heavy background jobs like PDF invoices or shipping labels run, push them to a background worker queue."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The At-Least-Once Delivery Trap"
+    },
+    {
+      "type": "paragraph",
+      "text": "Payment gateways like Stripe and Razorpay do not guarantee exactly-once delivery. They guarantee at-least-once delivery. When network hiccups happen, or when your server takes longer than the gateway timeout (typically 5 to 15 seconds) to return an HTTP 200 status, the gateway automatically retries the webhook."
+    },
+    {
+      "type": "paragraph",
+      "text": "If your endpoint is not idempotent, each retry treats the payload as a fresh event. This leads to common production bugs: orders get duplicated in the database, stock counts decrement twice, customer confirmation emails send three times, or worse, duplicate refund requests trigger. When building payment flows for stores like [Shopease / Oud & Attar](/projects/2/), handling webhooks safely across both Stripe for international buyers and Razorpay for Indian UPI payments is a non-negotiable requirement."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Database Schema: The Dedicated Idempotency Table"
+    },
+    {
+      "type": "paragraph",
+      "text": "Do not rely on checking whether an order status is already 'paid'. Webhook retries can arrive concurrently. If two identical requests hit two server instances at the exact same millisecond, both instances might read the status as 'pending' before either commits an update. The only reliable defense is an atomic database lock using a dedicated table with a compound unique index."
+    },
+    {
+      "type": "code",
+      "language": "sql",
+      "caption": "PostgreSQL schema for tracking webhook idempotency and event status",
+      "code": "CREATE TABLE webhook_events (\n  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),\n  provider VARCHAR(32) NOT NULL, -- 'stripe' or 'razorpay'\n  event_id VARCHAR(255) NOT NULL,\n  event_type VARCHAR(128) NOT NULL,\n  status VARCHAR(32) NOT NULL DEFAULT 'processing', -- 'processing', 'completed', 'failed'\n  payload JSONB NOT NULL,\n  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),\n  CONSTRAINT uq_provider_event UNIQUE (provider, event_id)\n);\n\nCREATE INDEX idx_webhook_events_status ON webhook_events (provider, event_id, status);"
+    },
+    {
+      "type": "callout",
+      "title": "Why a Unique Constraint Matters",
+      "text": "The UNIQUE constraint on (provider, event_id) stops race conditions at the database engine level. Even if two server workers process the same payload at the exact same time, only one INSERT will succeed; the other will encounter a conflict error and can safely exit."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Implementing Idempotency in Node.js"
+    },
+    {
+      "type": "paragraph",
+      "text": "Here is a complete, clean implementation in Node.js with TypeScript and PostgreSQL. It verifies the cryptographic signature, locks the event record, runs the order update inside a single database transaction, and responds quickly."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "Node.js webhook handler supporting Stripe and Razorpay with PostgreSQL transaction locking",
+      "code": "import { Request, Response } from 'express';\nimport crypto from 'crypto';\nimport Stripe from 'stripe';\nimport { pool } from '../db';\n\nconst stripe = new Stripe(process.env.STRIPE_SECRET_KEY as string, {\n  apiVersion: '2024-11-20.acacia',\n});\n\nexport async function handleStripeWebhook(req: Request, res: Response) {\n  const sig = req.headers['stripe-signature'] as string;\n  let event: Stripe.Event;\n\n  // 1. Verify cryptographic signature\n  try {\n    event = stripe.webhooks.constructEvent(\n      req.body,\n      sig,\n      process.env.STRIPE_WEBHOOK_SECRET as string\n    );\n  } catch (err: any) {\n    return res.status(400).send(`Webhook signature verification failed: ${err.message}`);\n  }\n\n  const client = await pool.connect();\n\n  try {\n    await client.query('BEGIN');\n\n    // 2. Atomic insert: Try to claim this event\n    const insertResult = await client.query(\n      `INSERT INTO webhook_events (provider, event_id, event_type, status, payload)\n       VALUES ($1, $2, $3, 'processing', $4)\n       ON CONFLICT (provider, event_id) DO NOTHING\n       RETURNING id, status`,\n      ['stripe', event.id, event.type, JSON.stringify(event)]\n    );\n\n    // 3. If insert returned no rows, this event was already received\n    if (insertResult.rowCount === 0) {\n      await client.query('ROLLBACK');\n      // Return 200 so Stripe stops retrying\n      return res.status(200).json({ received: true, note: 'duplicate_ignored' });\n    }\n\n    // 4. Process business logic based on event type\n    if (event.type === 'payment_intent.succeeded') {\n      const paymentIntent = event.data.object as Stripe.PaymentIntent;\n      const orderId = paymentIntent.metadata.order_id;\n\n      await client.query(\n        `UPDATE orders \n         SET payment_status = 'paid', updated_at = NOW() \n         WHERE id = $1 AND payment_status != 'paid'`,\n        [orderId]\n      );\n    }\n\n    // 5. Mark event as completed and commit\n    await client.query(\n      `UPDATE webhook_events \n       SET status = 'completed', updated_at = NOW() \n       WHERE provider = 'stripe' AND event_id = $1`,\n      [event.id]\n    );\n\n    await client.query('COMMIT');\n    return res.status(200).json({ received: true });\n  } catch (error) {\n    await client.query('ROLLBACK');\n    console.error('Webhook execution error:', error);\n    return res.status(500).json({ error: 'Webhook processing failed' });\n  } finally {\n    client.release();\n  }\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Verifying Razorpay Webhook Signatures"
+    },
+    {
+      "type": "paragraph",
+      "text": "Unlike Stripe's SDK which constructs the verified event directly, Razorpay sends the event payload with a raw HMAC SHA256 signature in the `x-razorpay-signature` header. You verify it using your webhook secret, then feed the event ID (`req.body.event_id` or `payment.captured` entity ID) into the same idempotency logic."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "Verifying Razorpay webhook signatures in Express before idempotency check",
+      "code": "export function verifyRazorpaySignature(\n  rawBody: string,\n  signature: string,\n  secret: string\n): boolean {\n  const expectedSignature = crypto\n    .createHmac('sha256', secret)\n    .update(rawBody)\n    .digest('hex');\n\n  return crypto.timingSafeEqual(\n    Buffer.from(expectedSignature, 'utf8'),\n    Buffer.from(signature, 'utf8')\n  );\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Handling Out-of-Order Webhook Events"
+    },
+    {
+      "type": "paragraph",
+      "text": "Webhooks can arrive out of order. For example, a customer might cancel a payment, causing a `payment.failed` event to arrive immediately after a `payment.created` event, or a partial refund event might arrive before your server processes the main capture event."
+    },
+    {
+      "type": "list",
+      "items": [
+        "Use finite state machines: Do not overwrite an order status blindly. Ensure the database transition checks the existing state (e.g., only transition from 'pending' to 'paid').",
+        "Compare event timestamps: Store the gateway's event creation timestamp (`created` in Stripe). If an incoming event has an older timestamp than what the order record already holds, drop or flag it.",
+        "Decouple side-effects: Send confirmation emails and dispatch warehouse packing requests via asynchronous job queues like BullMQ or pg-boss, rather than running them synchronously inside the webhook response loop."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Building payment pipelines that handle failures without human intervention requires careful database architecture and clean error handling. If you need a battle-tested checkout and webhook system for your application, explore my [Full-Stack Web Development Services](/services/) or [get in touch with me directly](/contact/)."
+    }
+  ]
+}
