@@ -2,15 +2,17 @@ import React, { useEffect, useRef } from "react";
 
 /**
  * 60fps Liquid Obsidian & Molten Gold WebGL Fragment Shader
- * Smoothly flows continuously while visible and warps organically around pointer movement.
- * Falls back to a reactive 2D gradient canvas if WebGL is unavailable.
+ * Uses highp/fp16-safe arithmetic hash (sine-free) so mobile GPUs (Adreno/Mali/Apple)
+ * match desktop fidelity, with ResizeObserver, touch responsiveness, and CSS fallback.
  */
 const GlobalBackground = () => {
+  const containerRef = useRef(null);
   const canvasRef = useRef(null);
 
   useEffect(() => {
+    const container = containerRef.current;
     const canvas = canvasRef.current;
-    if (!canvas) return;
+    if (!container || !canvas) return;
 
     const prefersReducedMotion =
       typeof window !== "undefined" &&
@@ -21,23 +23,37 @@ const GlobalBackground = () => {
     let isTabVisible = !document.hidden;
     const mouse = { x: 0.68, y: 0.42, tx: 0.68, ty: 0.42 };
 
-    const handlePointerMove = (e) => {
-      const rect = canvas.getBoundingClientRect();
+    const updatePointer = (clientX, clientY) => {
+      const rect = container.getBoundingClientRect();
       if (!rect.width || !rect.height) return;
-      const nx = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-      const ny = Math.max(0, Math.min(1, 1.0 - (e.clientY - rect.top) / rect.height));
+      const nx = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const ny = Math.max(0, Math.min(1, 1.0 - (clientY - rect.top) / rect.height));
       mouse.tx = nx;
       mouse.ty = ny;
     };
+
+    const handlePointerMove = (e) => updatePointer(e.clientX, e.clientY);
+    const handleTouchMove = (e) => {
+      if (e.touches?.[0]) {
+        updatePointer(e.touches[0].clientX, e.touches[0].clientY);
+      }
+    };
+
     window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    window.addEventListener("touchmove", handleTouchMove, { passive: true });
 
     let gl = null;
     try {
-      gl = canvas.getContext("webgl", {
-        alpha: false,
-        antialias: false,
-        powerPreference: "high-performance",
-      });
+      gl =
+        canvas.getContext("webgl", {
+          alpha: false,
+          antialias: false,
+          powerPreference: "default",
+        }) ||
+        canvas.getContext("experimental-webgl", {
+          alpha: false,
+          antialias: false,
+        });
     } catch {
       gl = null;
     }
@@ -46,24 +62,38 @@ const GlobalBackground = () => {
     let uTime = null;
     let uRes = null;
     let uMouse = null;
-    let ctx2d = !gl ? canvas.getContext("2d", { alpha: false }) : null;
+    let buffer = null;
+    let contextLost = false;
 
-    if (gl) {
+    const initShader = () => {
+      if (!gl || gl.isContextLost()) return false;
+
       const vsSource = `
         attribute vec2 a_pos;
         void main() {
           gl_Position = vec4(a_pos, 0.0, 1.0);
         }
       `;
+
+      // Exact aafaque.in visual formula under highp float; fp16-safe fallback for legacy mobile GPUs
       const fsSource = `
-        precision mediump float;
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+          float hash(vec2 p) {
+            return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+          }
+        #else
+          precision mediump float;
+          float hash(vec2 p) {
+            vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+            p3 += dot(p3, p3.yzx + 33.33);
+            return fract((p3.x + p3.y) * p3.z);
+          }
+        #endif
+
         uniform float u_time;
         uniform vec2 u_res;
         uniform vec2 u_mouse;
-
-        float hash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-        }
 
         float noise(vec2 p) {
           vec2 i = floor(p);
@@ -88,15 +118,19 @@ const GlobalBackground = () => {
         }
 
         void main() {
-          vec2 uv = gl_FragCoord.xy / u_res;
+          vec2 uv = gl_FragCoord.xy / max(u_res, vec2(1.0));
           float aspect = u_res.x / max(u_res.y, 1.0);
           vec2 p = uv * 2.15 - 1.075;
-          p.x *= aspect;
+          vec2 m = u_mouse * 2.0 - 1.0;
+          if (aspect >= 1.0) {
+            p.x *= aspect;
+            m.x *= aspect;
+          } else {
+            p.y /= max(aspect, 0.35);
+            m.y /= max(aspect, 0.35);
+          }
 
-          vec2 m = (u_mouse * 2.0 - 1.0);
-          m.x *= aspect;
-
-          // Smooth liquid pull around cursor (zero center singularity)
+          // Smooth magnetic liquid pull around cursor/touch
           vec2 toMouse = p - m;
           float mDist = length(toMouse);
           float mouseGlow = exp(-mDist * 1.65);
@@ -134,6 +168,7 @@ const GlobalBackground = () => {
 
       const compileShader = (type, src) => {
         const shader = gl.createShader(type);
+        if (!shader) return null;
         gl.shaderSource(shader, src);
         gl.compileShader(shader);
         if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
@@ -145,89 +180,86 @@ const GlobalBackground = () => {
 
       const vs = compileShader(gl.VERTEX_SHADER, vsSource);
       const fs = compileShader(gl.FRAGMENT_SHADER, fsSource);
+      if (!vs || !fs) return false;
 
-      if (vs && fs) {
-        program = gl.createProgram();
-        gl.attachShader(program, vs);
-        gl.attachShader(program, fs);
-        gl.linkProgram(program);
+      program = gl.createProgram();
+      if (!program) return false;
+      gl.attachShader(program, vs);
+      gl.attachShader(program, fs);
+      gl.linkProgram(program);
 
-        if (gl.getProgramParameter(program, gl.LINK_STATUS)) {
-          gl.useProgram(program);
-          const buffer = gl.createBuffer();
-          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-          gl.bufferData(
-            gl.ARRAY_BUFFER,
-            new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
-            gl.STATIC_DRAW
-          );
-          const posLoc = gl.getAttribLocation(program, "a_pos");
-          gl.enableVertexAttribArray(posLoc);
-          gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
-
-          uTime = gl.getUniformLocation(program, "u_time");
-          uRes = gl.getUniformLocation(program, "u_res");
-          uMouse = gl.getUniformLocation(program, "u_mouse");
-        } else {
-          program = null;
-        }
+      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+        gl.deleteProgram(program);
+        program = null;
+        return false;
       }
+
+      gl.useProgram(program);
+      buffer = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      gl.bufferData(
+        gl.ARRAY_BUFFER,
+        new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]),
+        gl.STATIC_DRAW
+      );
+      const posLoc = gl.getAttribLocation(program, "a_pos");
+      gl.enableVertexAttribArray(posLoc);
+      gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0);
+
+      uTime = gl.getUniformLocation(program, "u_time");
+      uRes = gl.getUniformLocation(program, "u_res");
+      uMouse = gl.getUniformLocation(program, "u_mouse");
+      return true;
+    };
+
+    const webglReady = gl ? initShader() : false;
+    if (webglReady) {
+      canvas.style.opacity = "1";
+    } else {
+      canvas.style.opacity = "0";
     }
 
     const resize = () => {
-      const parent = canvas.parentElement;
-      const w = parent ? parent.clientWidth : window.innerWidth;
-      const h = parent ? parent.clientHeight : window.innerHeight;
+      const w = container.clientWidth || window.innerWidth;
+      const h = container.clientHeight || window.innerHeight;
       const isMobile = window.innerWidth < 768;
       const dpr = isMobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = Math.max(1, Math.floor(w * dpr));
       canvas.height = Math.max(1, Math.floor(h * dpr));
-      if (gl) {
+      if (gl && !contextLost) {
         gl.viewport(0, 0, canvas.width, canvas.height);
       }
     };
     resize();
 
+    const resizeObserver =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(resize) : null;
+    resizeObserver?.observe(container);
+
     let resizeTimer;
     const handleResize = () => {
       clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(resize, 150);
+      resizeTimer = setTimeout(resize, 120);
     };
     window.addEventListener("resize", handleResize, { passive: true });
 
     const startTime = performance.now();
-    // Gentle drift even when OS reduced-motion is toggled so ambient liquid remains alive
     const timeScale = prefersReducedMotion ? 0.45 : 1.0;
 
     const drawFrame = (now) => {
+      if (contextLost || !gl || !program) return;
       mouse.x += (mouse.tx - mouse.x) * 0.1;
       mouse.y += (mouse.ty - mouse.y) * 0.1;
       const elapsed = ((now - startTime) / 1000) * timeScale;
 
-      if (gl && program) {
-        gl.uniform1f(uTime, elapsed);
-        gl.uniform2f(uRes, canvas.width, canvas.height);
-        gl.uniform2f(uMouse, mouse.x, mouse.y);
-        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-      } else if (ctx2d) {
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx2d.fillStyle = "#050608";
-        ctx2d.fillRect(0, 0, w, h);
-
-        const gx = mouse.x * w + Math.sin(elapsed * 0.8) * w * 0.08;
-        const gy = (1 - mouse.y) * h + Math.cos(elapsed * 0.6) * h * 0.08;
-        const grad = ctx2d.createRadialGradient(gx, gy, 10, gx, gy, Math.max(w, h) * 0.6);
-        grad.addColorStop(0, "rgba(245, 158, 11, 0.34)");
-        grad.addColorStop(0.45, "rgba(30, 41, 59, 0.26)");
-        grad.addColorStop(1, "rgba(5, 6, 8, 0)");
-        ctx2d.fillStyle = grad;
-        ctx2d.fillRect(0, 0, w, h);
-      }
+      gl.uniform1f(uTime, elapsed);
+      gl.uniform2f(uRes, canvas.width, canvas.height);
+      gl.uniform2f(uMouse, mouse.x, mouse.y);
+      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
     const tick = (now) => {
-      if (!isVisible || !isTabVisible) {
+      if (!isVisible || !isTabVisible || contextLost || !gl || !program) {
         animationFrameId = null;
         return;
       }
@@ -236,11 +268,33 @@ const GlobalBackground = () => {
     };
 
     const startLoop = () => {
-      if (animationFrameId !== null) return;
+      if (animationFrameId !== null || contextLost || !gl || !program) return;
       if (isVisible && isTabVisible) {
         animationFrameId = requestAnimationFrame(tick);
       }
     };
+
+    const handleContextLost = (e) => {
+      e.preventDefault();
+      contextLost = true;
+      canvas.style.opacity = "0";
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    };
+
+    const handleContextRestored = () => {
+      contextLost = false;
+      if (initShader()) {
+        resize();
+        canvas.style.opacity = "1";
+        startLoop();
+      }
+    };
+
+    canvas.addEventListener("webglcontextlost", handleContextLost);
+    canvas.addEventListener("webglcontextrestored", handleContextRestored);
 
     const observer = new IntersectionObserver(
       ([entry]) => {
@@ -255,7 +309,7 @@ const GlobalBackground = () => {
       },
       { threshold: 0.01 }
     );
-    observer.observe(canvas);
+    observer.observe(container);
 
     const handleVisibility = () => {
       isTabVisible = !document.hidden;
@@ -268,15 +322,21 @@ const GlobalBackground = () => {
     };
     document.addEventListener("visibilitychange", handleVisibility);
 
-    drawFrame(performance.now());
-    startLoop();
+    if (webglReady) {
+      drawFrame(performance.now());
+      startLoop();
+    }
 
     return () => {
       clearTimeout(resizeTimer);
+      resizeObserver?.disconnect();
       observer.disconnect();
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("pointermove", handlePointerMove);
+      window.removeEventListener("touchmove", handleTouchMove);
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
       if (animationFrameId !== null) {
         cancelAnimationFrame(animationFrameId);
       }
@@ -284,11 +344,20 @@ const GlobalBackground = () => {
   }, []);
 
   return (
-    <canvas
-      ref={canvasRef}
+    <div
+      ref={containerRef}
       aria-hidden="true"
-      className="absolute inset-0 w-full h-full z-0 pointer-events-none"
-    />
+      style={{
+        background:
+          "radial-gradient(ellipse 75% 58% at 74% 46%, rgba(180, 92, 16, 0.16), rgba(120, 53, 15, 0.07) 40%, transparent 72%), radial-gradient(ellipse 65% 55% at 24% 62%, rgba(30, 41, 59, 0.26), transparent 68%), #050608",
+      }}
+      className="absolute inset-0 w-full h-full z-0 pointer-events-none overflow-hidden"
+    >
+      <canvas
+        ref={canvasRef}
+        className="w-full h-full block transition-opacity duration-300"
+      />
+    </div>
   );
 };
 

@@ -44,7 +44,7 @@ function App() {
 
   return (
     <LazyMotion features={domAnimation}>
-      <div className="relative min-h-screen overflow-x-hidden bg-[#050608] font-sans text-zinc-100 selection:bg-accent/25 selection:text-white">
+      <div className="relative min-h-screen overflow-x-clip bg-[#050608] font-sans text-zinc-100 selection:bg-accent/25 selection:text-white">
         {/* Atmospheric obsidian backdrop for subpages + global fine film grain */}
         <div
           aria-hidden="true"
