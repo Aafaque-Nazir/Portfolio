@@ -1,5 +1,117 @@
 export const blogs = [
   {
+    "id": "whatsapp-abandoned-cart-recovery-nodejs-supabase",
+    "slug": "whatsapp-abandoned-cart-recovery-nodejs-supabase",
+    "title": "Building an Automated WhatsApp Abandoned Cart Recovery System with Node.js and Supabase Webhooks",
+    "seoTitle": "WhatsApp Cart Recovery with Node.js & Supabase",
+    "description": "Learn how to build an automated WhatsApp cart recovery system using Node.js, Supabase webhooks, and direct API triggers for e-commerce stores.",
+    "publishedAt": "2026-12-03",
+    "updatedAt": "2026-12-03",
+    "readTime": "7 min read",
+    "category": "E-Commerce Engineering",
+    "tags": [
+      "WhatsApp API",
+      "Supabase",
+      "Node.js",
+      "E-Commerce",
+      "Webhooks"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "An automated WhatsApp abandoned cart recovery system uses Supabase database triggers and Node.js webhook listeners to detect incomplete orders and send direct recovery messages via the WhatsApp Business API.",
+    "relatedProjectId": 3,
+    "faqs": [
+      {
+        "question": "How do Supabase webhooks detect an abandoned cart?",
+        "answer": "Supabase webhooks listen to database insert or update events on the carts table. When a user adds items but fails to complete checkout within a specific time window, a scheduled background job or database function flags the record and fires a webhook."
+      },
+      {
+        "question": "Why use WhatsApp instead of email for cart recovery?",
+        "answer": "WhatsApp messages have open rates exceeding 90 percent within minutes of delivery, whereas promotional emails often sit unopened in crowded inboxes, resulting in much lower recovery rates for online stores."
+      },
+      {
+        "question": "Can this system be integrated with custom e-commerce setups?",
+        "answer": "Yes. Whether you build a lightweight digital menu like [Bread & Bite](/projects/3/) or a fragrance store like [Shopease / Oud & Attar](/projects/2/), pairing Node.js with Supabase gives you full control over your database schema and webhook endpoints."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Problem with Traditional Cart Recovery"
+      },
+      {
+        "type": "paragraph",
+        "text": "Most online stores lose between 60% and 80% of their potential sales at checkout. Traditional recovery methods rely heavily on email follow-ups. However, users often ignore promotional emails or miss them entirely. In regions where mobile messaging dominates daily communication, connecting directly through WhatsApp yields much better results."
+      },
+      {
+        "type": "paragraph",
+        "text": "When building direct order workflows—similar to what I implemented for [Bread & Bite](/projects/3/)—keeping customers engaged in real time is vital. Instead of relying on heavy third-party plugins that slow down your website, you can build a lightweight, custom recovery engine using Supabase and Node.js."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Database Schema and Supabase Trigger Setup"
+      },
+      {
+        "type": "paragraph",
+        "text": "First, we need to store user sessions and cart items in a PostgreSQL database managed by Supabase. We track the cart status using simple enum states: active, abandoned, and completed."
+      },
+      {
+        "type": "code",
+        "language": "sql",
+        "caption": "PostgreSQL schema for cart tracking",
+        "code": "CREATE TYPE cart_status AS ENUM ('active', 'abandoned', 'completed');\n\nCREATE TABLE public.carts (\n    id UUID DEFAULT gen_random_uuid() PRIMARY KEY,\n    user_phone VARCHAR(20) NOT NULL,\n    items JSONB NOT NULL,\n    total_amount DECIMAL(10, 2) NOT NULL,\n    status cart_status DEFAULT 'active',\n    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL\n);\n\n-- Index for fast status queries\nCREATE INDEX idx_carts_status_updated ON public.carts (status, updated_at);"
+      },
+      {
+        "type": "callout",
+        "title": "Database Design Note",
+        "text": "Storing cart items as a JSONB array keeps the schema simple and flexible, allowing you to store product names, quantities, and selected variants without creating complex relational join tables for temporary checkouts."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Node.js Webhook Handler and WhatsApp Dispatch"
+      },
+      {
+        "type": "paragraph",
+        "text": "When Supabase detects that a cart has remained in the 'active' status for more than 30 minutes without checkout, a database cron job updates the status to 'abandoned'. This update fires a webhook to our Node.js backend server."
+      },
+      {
+        "type": "code",
+        "language": "typescript",
+        "caption": "Express.js webhook endpoint for processing abandoned carts",
+        "code": "import express, { Request, Response } from 'express';\nimport axios from 'axios';\n\nconst app = express();\napp.use(express.json());\n\ninterface WebhookPayload {\n  type: string;\n  record: {\n    id: string;\n    user_phone: string;\n    items: Array<{ name: string; quantity: number; price: number }>;\n    total_amount: number;\n    status: string;\n  };\n}\n\napp.post('/api/webhooks/abandoned-cart', async (req: Request, res: Response) => {\n  const payload = req.body as WebhookPayload;\n\n  if (payload.record.status !== 'abandoned') {\n    return res.status(200).json({ message: 'Ignored: Cart not abandoned' });\n  }\n\n  const { user_phone, items, total_amount } = payload.record;\n  const itemListString = items.map(i => `${i.quantity}x ${i.name}`).join(', ');\n\n  try {\n    // Call Meta WhatsApp Cloud API\n    await axios.post(\n      `https://graph.facebook.com/v17.0/${process.env.WHATSAPP_PHONE_ID}/messages`,\n      {\n        messaging_product: 'whatsapp',\n        to: user_phone,\n        type: 'template',\n        template: {\n          name: 'cart_recovery_reminder',\n          language: { code: 'en' },\n          components: [\n            {\n              type: 'body',\n              parameters: [\n                { type: 'text', text: itemListString },\n                { type: 'text', text: total_amount.toString() }\n              ]\n            }\n          ]\n        }\n      },\n      {\n        headers: {\n          Authorization: `Bearer ${process.env.WHATSAPP_ACCESS_TOKEN}`,\n          'Content-Type': 'application/json'\n        }\n      }\n    );\n\n    return res.status(200).json({ success: true, message: 'Recovery message sent' });\n  } catch (error) {\n    console.error('Failed to send WhatsApp message:', error);\n    return res.status(500).json({ error: 'Internal server error' });\n  });\n\nconst PORT = process.env.PORT || 3000;\napp.listen(PORT, () => console.log(`Webhook server running on port ${PORT}`));"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Best Practices for WhatsApp Automation"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Always use pre-approved Meta message templates for outbound automated notifications to prevent account bans.",
+          "Include a clear opt-out mechanism in your message copy to respect user preferences and comply with local regulations.",
+          "Set appropriate time delays (e.g., 30 to 60 minutes) before triggering the recovery message so you do not message customers who are still actively browsing."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "As an independent web developer, I build fast, production-ready web applications. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/)."
+      }
+    ]
+  },
+  {
     "id": "handling-webhook-idempotency-stripe-razorpay",
     "slug": "handling-webhook-idempotency-stripe-razorpay",
     "title": "Handling Webhook Idempotency in Stripe and Razorpay: Preventing Double Charges and Duplicate Orders",

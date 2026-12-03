@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building an Automated WhatsApp Abandoned Cart Recovery System with Node.js and Supabase Webhooks**
+  URL: https://aafaque.in/blog/whatsapp-abandoned-cart-recovery-nodejs-supabase/
+  Summary: Learn how to build an automated WhatsApp cart recovery system using Node.js, Supabase webhooks, and direct API triggers for e-commerce stores.
 - **Handling Webhook Idempotency in Stripe and Razorpay: Preventing Double Charges and Duplicate Orders**
   URL: https://aafaque.in/blog/handling-webhook-idempotency-stripe-razorpay/
   Summary: Learn how to handle Stripe and Razorpay webhook idempotency in Node.js to stop duplicate orders, double charges, and race conditions.
