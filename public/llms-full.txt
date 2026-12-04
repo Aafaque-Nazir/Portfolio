@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Cloudflare Will Be Fully Post-Quantum in 2027: A Practical Web Engineering Guide**
+  URL: https://aafaque.in/blog/cloudflare-will-be-fully-post-quantum-in-2027/
+  Summary: Cloudflare will be fully post-quantum in 2027. Learn what this cryptography shift means for web engineering, TLS, and edge deployments.
 - **Building an Automated WhatsApp Abandoned Cart Recovery System with Node.js and Supabase Webhooks**
   URL: https://aafaque.in/blog/whatsapp-abandoned-cart-recovery-nodejs-supabase/
   Summary: Learn how to build an automated WhatsApp cart recovery system using Node.js, Supabase webhooks, and direct API triggers for e-commerce stores.
