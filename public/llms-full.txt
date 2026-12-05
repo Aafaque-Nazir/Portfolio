@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Sub-150ms TTFB: Benchmarking Headless Shopify Against Custom Next.js Stores**
+  URL: https://aafaque.in/blog/sub-150ms-ttfb-headless-shopify-vs-custom-nextjs/
+  Summary: We benchmarked headless Shopify against a custom Next.js stack. Here is how edge caching and stale-while-revalidate achieve sub-150ms TTFB.
 - **Cloudflare Will Be Fully Post-Quantum in 2027: A Practical Web Engineering Guide**
   URL: https://aafaque.in/blog/cloudflare-will-be-fully-post-quantum-in-2027/
   Summary: Cloudflare will be fully post-quantum in 2027. Learn what this cryptography shift means for web engineering, TLS, and edge deployments.
