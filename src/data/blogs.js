@@ -1,5 +1,127 @@
 export const blogs = [
   {
+    "id": "prevent-race-conditions-ecommerce-checkout-database-transactions",
+    "slug": "prevent-race-conditions-ecommerce-checkout-database-transactions",
+    "title": "Preventing Race Conditions in E-Commerce Cart Checkout with Database Transactions",
+    "seoTitle": "Stop Checkout Race Conditions with SQL Transactions",
+    "description": "Learn how to prevent race conditions during checkout using ACID database transactions, SELECT FOR UPDATE, and inventory concurrency control.",
+    "publishedAt": "2026-12-06",
+    "updatedAt": "2026-12-06",
+    "readTime": "7 min read",
+    "category": "Backend & Database",
+    "tags": [
+      "PostgreSQL",
+      "Database Transactions",
+      "E-Commerce",
+      "Concurrency Control",
+      "Node.js"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "To prevent checkout race conditions, execute inventory checks and decrements inside an ACID database transaction using atomic conditional updates (UPDATE products SET stock = stock - qty WHERE id = id AND stock >= qty) or row locks via SELECT FOR UPDATE.",
+    "relatedProjectId": 2,
+    "faqs": [
+      {
+        "question": "Why does a standard read-then-write check fail under traffic spikes?",
+        "answer": "When two checkout requests read the same product table at the same instant, both see available stock. Both requests proceed to create an order and deduct inventory, leading to overselling and negative balances."
+      },
+      {
+        "question": "What is the difference between optimistic and pessimistic locking for cart checkout?",
+        "answer": "Pessimistic locking uses SELECT FOR UPDATE to lock table rows until the current transaction commits. Optimistic locking uses a version column that fails the update if another process modified the row first. Pessimistic locking is preferred when write contention on limited inventory is high."
+      },
+      {
+        "question": "How should inventory reservation work with third-party payment gateways like Stripe or Razorpay?",
+        "answer": "Reserve stock temporarily with an expiration timestamp inside your database when the payment intent is created. If the payment webhook confirms success, finalize the reservation. If the webhook fails or the reservation expires, release the held stock back to the public pool."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Classic Checkout Race Condition"
+      },
+      {
+        "type": "paragraph",
+        "text": "The most common flaw in custom e-commerce backends happens right at checkout. A customer adds the last remaining bottle of an artisanal perfume to their cart. At the exact same second, another customer clicks pay for the same item. If your server executes a simple query to check the stock balance and then issues an update query a moment later, both requests read stock as 1. Both checkouts succeed, creating an oversold product and an unfulfillable order."
+      },
+      {
+        "type": "paragraph",
+        "text": "When building stores like [Shopease / Oud & Attar](/projects/2/), where limited-run fragrance batches have strictly finite quantities, inventory integrity is a hard requirement. The problem also applies to large warehouses, as seen in [Inventory Management / InvMaster OS](/projects/1/), where multiple sales channels try to deduct stock from the same godown simultaneously. To solve this, you need concurrency control built on ACID database transactions."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Pattern 1: Atomic Conditional Updates"
+      },
+      {
+        "type": "paragraph",
+        "text": "The simplest and fastest way to prevent overselling without complex locking mechanisms is an atomic conditional update. Instead of reading the stock into application memory, checking if it is greater than zero, and writing back a lower number, let the database engine handle both steps in a single atomic statement."
+      },
+      {
+        "type": "code",
+        "language": "sql",
+        "caption": "Atomic Stock Deduction in PostgreSQL",
+        "code": "-- Deduct stock only if enough quantity remains\nUPDATE products\nSET stock = stock - 1,\n    updated_at = NOW()\nWHERE id = 'prod_oud_royal_50ml'\n  AND stock >= 1\nRETURNING id, stock;"
+      },
+      {
+        "type": "paragraph",
+        "text": "In PostgreSQL and MySQL, row-level updates are serialized. The database locks the row for the duration of the write. If customer A and customer B execute this statement concurrently on a product with stock = 1, one update completes first and returns the updated row. The second update evaluates the WHERE clause against the new stock (0), matches 0 rows, and returns nothing. Your application code checks the affected row count: if it returns 0 rows, you reject the checkout."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Pattern 2: Multi-Item Orders with Pessimistic Locking"
+      },
+      {
+        "type": "paragraph",
+        "text": "Most carts contain multiple items. You cannot safely decrement items one by one across different tables without a formal database transaction. If item 1 has stock but item 2 is sold out halfway through the loop, you risk leaving partial deductions in your database. You must wrap the entire checkout flow in an ACID transaction with pessimistic row locking."
+      },
+      {
+        "type": "code",
+        "language": "typescript",
+        "caption": "Pessimistic Lock Checkout Service in TypeScript & pg",
+        "code": "import { PoolClient } from 'pg';\n\ninterface CartItem {\n  productId: string;\n  quantity: number;\n}\n\nexport async function reserveCartStock(client: PoolClient, orderId: string, items: CartItem[]) {\n  try {\n    await client.query('BEGIN');\n\n    // 1. Sort IDs to prevent database deadlocks across concurrent carts\n    const sortedProductIds = items.map(i => i.productId).sort();\n\n    // 2. Lock rows using SELECT FOR UPDATE\n    const stockQuery = `\n      SELECT id, stock, price \n      FROM products \n      WHERE id = ANY($1) \n      ORDER BY id \n      FOR UPDATE;\n    `;\n    const { rows: inventory } = await client.query(stockQuery, [sortedProductIds]);\n\n    // 3. Verify availability for every item\n    for (const item of items) {\n      const product = inventory.find(p => p.id === item.productId);\n      if (!product || product.stock < item.quantity) {\n        throw new Error(`Insufficient stock for product: ${item.productId}`);\n      }\n    }\n\n    // 4. Deduct inventory and insert reservation records\n    for (const item of items) {\n      await client.query(\n        'UPDATE products SET stock = stock - $1 WHERE id = $2',\n        [item.quantity, item.productId]\n      );\n    }\n\n    await client.query(\n      'INSERT INTO orders (id, status, created_at) VALUES ($1, $2, NOW())',\n      [orderId, 'pending_payment']\n    );\n\n    await client.query('COMMIT');\n    return { success: true };\n  } catch (error) {\n    await client.query('ROLLBACK');\n    throw error;\n  }\n}"
+      },
+      {
+        "type": "callout",
+        "title": "Preventing Database Deadlocks",
+        "text": "Notice that product IDs are sorted before querying. If Cart A locks Product 1 and asks for Product 2, while Cart B locks Product 2 and asks for Product 1, both queries will hang in a mutual deadlock. Sorting lock targets alphabetically guarantees every transaction acquires locks in the exact same sequence."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Handling External Payment Delays"
+      },
+      {
+        "type": "paragraph",
+        "text": "Never hold open an active database transaction while waiting for a user to complete their payment on a third-party gateway like Razorpay or Stripe. If the user closes their browser or waits three minutes to enter an OTP, keeping a database connection and table lock open exhausts your connection pool quickly."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Step 1: Open an ACID transaction to deduct stock and create an order with status 'pending_payment' and a reservation timestamp.",
+          "Step 2: Close and commit the database transaction immediately, freeing up the database row lock.",
+          "Step 3: Direct the customer to the payment gateway. Listen for the payment webhook.",
+          "Step 4: If the webhook verifies payment within 15 minutes, mark the order as 'paid'.",
+          "Step 5: Run a background cron worker every 60 seconds to release stock for orders where 'pending_payment' exceeded the 15-minute expiration window."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Handling concurrent orders, inventory reconciliation, and clean payment flows requires careful database design. If you are building a custom online store or scaling an existing backend, explore my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your architecture."
+      }
+    ]
+  },
+  {
     "id": "sub-150ms-ttfb-headless-shopify-vs-custom-nextjs",
     "slug": "sub-150ms-ttfb-headless-shopify-vs-custom-nextjs",
     "title": "Sub-150ms TTFB: Benchmarking Headless Shopify Against Custom Next.js Stores",
