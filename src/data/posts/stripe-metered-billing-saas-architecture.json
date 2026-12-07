@@ -1,0 +1,120 @@
+{
+  "id": "stripe-metered-billing-saas-architecture",
+  "slug": "stripe-metered-billing-saas-architecture",
+  "title": "SaaS Pricing Architecture: Tiered and Metered Billing with Stripe",
+  "seoTitle": "Build SaaS Metered Billing with Stripe & Node.js",
+  "description": "Learn how to build a usage-based billing system using Stripe and Node.js. Implement tiered pricing and metered usage for your SaaS application.",
+  "publishedAt": "2026-12-07",
+  "updatedAt": "2026-12-07",
+  "readTime": "7 min read",
+  "category": "E-Commerce Engineering",
+  "tags": [
+    "Stripe",
+    "Node.js",
+    "SaaS Architecture",
+    "Metered Billing"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "To implement metered billing, create a Stripe Price with 'usage_type' set to 'metered'. Report usage events via the Stripe API as they occur in your application, allowing for flexible pay-as-you-go pricing models.",
+  "relatedProjectId": 1,
+  "faqs": [
+    {
+      "question": "What is the difference between tiered and metered billing?",
+      "answer": "Tiered billing charges different rates based on usage brackets (e.g., $10 for the first 100 units, $8 for the next 100). Metered billing charges based on actual consumption recorded during the billing cycle rather than a fixed upfront fee."
+    },
+    {
+      "question": "How often should I report usage to Stripe?",
+      "answer": "You can report usage in real-time as events occur, or in batches. Reporting in real-time is simpler but can hit API rate limits if your volume is very high. For high-volume apps, aggregating usage in your database and syncing once per hour is often better."
+    },
+    {
+      "question": "Can I use metered billing with a base subscription fee?",
+      "answer": "Yes. Stripe allows you to combine a flat monthly fee with additional metered charges. This is common for SaaS products that provide a base level of service plus a pay-as-you-go component for extra resources."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The Shift to Usage-Based Pricing"
+    },
+    {
+      "type": "paragraph",
+      "text": "Fixed monthly subscriptions are simple, but they don't always align with the value a user gets. Metered billing ensures users only pay for what they use. This model is common in infrastructure tools, API services, and high-volume data platforms like [InvMaster OS](/projects/1/), where billing might depend on the number of warehouse transactions or generated invoices."
+    },
+    {
+      "type": "paragraph",
+      "text": "Using Stripe, we can build a system that tracks usage automatically. Instead of charging $50/month flat, you can charge $0.10 per API call or $5 per active user, with different price brackets as the volume grows."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Defining the Tiered Price Model"
+    },
+    {
+      "type": "paragraph",
+      "text": "Before writing code, you must configure the product in the Stripe Dashboard or via the API. For tiered pricing, you define 'tiers' where the cost per unit drops as the quantity increases. This encourages higher usage while keeping the entry cost low for small clients."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "Creating a tiered metered price using the Stripe SDK",
+      "code": "const price = await stripe.prices.create({\n  nickname: 'Usage-based Tiered Plan',\n  product: 'prod_L12345',\n  unit_amount_decimal: '0',\n  currency: 'usd',\n  recurring: {\n    interval: 'month',\n    usage_type: 'metered',\n  },\n  billing_scheme: 'tiered',\n  tiers_mode: 'graduated',\n  tiers: [\n    { up_to: 100, unit_amount: 50 }, // $0.50 per unit for first 100\n    { up_to: 500, unit_amount: 40 }, // $0.40 per unit for next 400\n    { up_to: 'inf', unit_amount: 30 }, // $0.30 per unit thereafter\n  ],\n});"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Reporting Usage in Node.js"
+    },
+    {
+      "type": "paragraph",
+      "text": "Once a customer is subscribed to a metered price, your application must report usage. You do this by sending a 'usage record' to Stripe. You need the ID of the subscription item, which you can find in the subscription object when a user signs up."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "Reporting a usage event to Stripe",
+      "code": "async function reportUsage(subscriptionItemId: string, quantity: number) {\n  const timestamp = Math.floor(Date.now() / 1000);\n  \n  try {\n    await stripe.subscriptionItems.createUsageRecord(\n      subscriptionItemId,\n      {\n        quantity: quantity,\n        timestamp: timestamp,\n        action: 'increment', // Adds to the current total for the period\n      }\n    );\n    console.log('Usage reported successfully');\n  } catch (err) {\n    console.error('Failed to report usage:', err.message);\n  }\n}"
+    },
+    {
+      "type": "callout",
+      "title": "Engineering Tip: Idempotency Keys",
+      "text": "Always use idempotency keys when reporting usage. If a network error occurs and you retry the request, an idempotency key prevents Stripe from counting the same usage twice, which would lead to overcharging your customers."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Handling High-Volume Data"
+    },
+    {
+      "type": "paragraph",
+      "text": "If your application generates thousands of events per second, calling Stripe's API for every single event is not practical. It will slow down your app and hit API limits. Instead, follow this pattern:"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Store usage events in a fast local database like PostgreSQL or Redis.",
+        "Run a background worker (using Cron or a queue) every hour.",
+        "Aggregate the usage for each customer.",
+        "Send the total aggregated number to Stripe in a single API call."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "This approach is much more reliable and keeps your user-facing application fast. I use similar data-handling strategies when building [full-stack web development services](/services/) for clients who need to process large amounts of transactional data."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Implementing billing systems requires precision to avoid revenue loss or customer frustration. As an independent web developer, I build fast, production-ready web applications with secure payment integrations. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/) to discuss your SaaS architecture."
+    }
+  ]
+}

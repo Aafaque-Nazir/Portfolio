@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **SaaS Pricing Architecture: Tiered and Metered Billing with Stripe**
+  URL: https://aafaque.in/blog/stripe-metered-billing-saas-architecture/
+  Summary: Learn how to build a usage-based billing system using Stripe and Node.js. Implement tiered pricing and metered usage for your SaaS application.
 - **Preventing Race Conditions in E-Commerce Cart Checkout with Database Transactions**
   URL: https://aafaque.in/blog/prevent-race-conditions-ecommerce-checkout-database-transactions/
   Summary: Learn how to prevent race conditions during checkout using ACID database transactions, SELECT FOR UPDATE, and inventory concurrency control.
