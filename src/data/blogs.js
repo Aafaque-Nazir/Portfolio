@@ -1,5 +1,109 @@
 export const blogs = [
   {
+    "id": "lowering-inp-react-heavy-trees",
+    "slug": "lowering-inp-react-heavy-trees",
+    "title": "Lowering Interaction to Next Paint Below 100ms: Taming Heavy React Component Trees",
+    "seoTitle": "Fix React INP: Lower Interaction Latency Under 100ms",
+    "description": "Learn how to optimize React Core Web Vitals, lower Interaction to Next Paint below 100ms, and clean up heavy component trees with real code fixes.",
+    "publishedAt": "2026-12-08",
+    "updatedAt": "2026-12-08",
+    "readTime": "7 min read",
+    "category": "Web Performance",
+    "tags": [
+      "React",
+      "Core Web Vitals",
+      "INP",
+      "Web Performance",
+      "JavaScript"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "To lower Interaction to Next Paint (INP) below 100ms in React, break long synchronous tasks using `scheduler` or `setTimeout`, defer non-critical state updates with `startTransition`, and memoize expensive UI calculations.",
+    "relatedProjectId": 4,
+    "faqs": [
+      {
+        "question": "What is a good Interaction to Next Paint (INP) score in React?",
+        "answer": "A good INP score is under 200 milliseconds. However, to deliver a genuinely fast experience, targeting under 100 milliseconds is ideal. When building complex user interfaces like our Restaurant OS / Corner Cafe project, keeping interaction latency low ensures instant feedback on table selection and order management."
+      },
+      {
+        "question": "Why does React cause high INP scores?",
+        "answer": "React causes high INP scores when a single user interaction triggers a massive synchronous render tree. If the browser spends more than 50 milliseconds computing styles, layout, and JavaScript execution, the main thread freezes, delaying the visual response."
+      },
+      {
+        "question": "How does useTransition help lower INP?",
+        "answer": "The `useTransition` hook allows you to mark state updates as non-urgent. This tells React to yield control back to the main thread if a user clicks something else, keeping input response snappy while background data renders."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Understanding the Main Thread Bottleneck in React"
+      },
+      {
+        "type": "paragraph",
+        "text": "Interaction to Next Paint (INP) measures how long a user has to wait after clicking, tapping, or typing before the browser can actually paint the visual update on screen. In heavy React applications, the primary culprit is a blocked main thread caused by long-running JavaScript tasks during the render phase."
+      },
+      {
+        "type": "paragraph",
+        "text": "When building complex interfaces—such as the real-time order grid and table management views in the [Restaurant OS / Corner Cafe](/projects/4/) project—every click matters. If clicking a table number triggers a heavy filter across hundreds of DOM nodes without yielding, the browser freezes, destroying the user experience."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "Unoptimized component triggering heavy synchronous re-renders",
+        "code": "import { useState } from 'react';\n\nexport function OrderTableManager({ orders }) {\n  const [filter, setFilter] = useState('all');\n\n  // Heavy synchronous calculation blocks the main thread on every click\n  const filteredOrders = orders.filter(order => {\n    if (filter === 'all') return true;\n    return order.status === filter;\n  });\n\n  return (\n    <div>\n      <button onClick={() => setFilter('pending')}>Show Pending</button>\n      {/* Rendering hundreds of nodes synchronously */}\n      {filteredOrders.map(order => (\n        <OrderCard key={order.id} data={order} />\n      ))}\n    </div>\n  );\n}"
+      },
+      {
+        "type": "callout",
+        "title": "The 50ms Rule",
+        "text": "Any task taking longer than 50 milliseconds on the main thread is considered a long task. If a user clicks during a long task, the browser must finish the task before processing the input event."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "De-risking UI Updates with Concurrent React Features"
+      },
+      {
+        "type": "paragraph",
+        "text": "React provides built-in tools to separate urgent updates (like typing into an input or clicking a toggle) from non-urgent updates (like filtering a massive list of records). By wrapping non-critical state changes in `startTransition`, we tell React that browser paint and user inputs take priority over rendering off-screen or secondary UI elements."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "Optimized component using startTransition to protect INP",
+        "code": "import { useState, useTransition } from 'react';\n\nexport function OptimizedOrderManager({ orders }) {\n  const [filter, setFilter] = useState('all');\n  const [isPending, startTransition] = useTransition();\n\n  const handleFilterChange = (newFilter: string) => {\n    // Urgent: Update local button state immediately for instant feedback\n    startTransition(() => {\n      // Non-urgent: Heavy filtering happens concurrently without blocking input\n      setFilter(newFilter);\n    });\n  };\n\n  return (\n    <div>\n      <button onClick={() => handleFilterChange('pending')}>Show Pending</button>\n      {isPending && <p>Loading updates...</p>}\n      {orders.map(order => (\n        <OrderCard key={order.id} data={order} />\n      ))}\n    </div>\n  );\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Actionable Steps to Keep Your React App Fast"
+      },
+      {
+        "list": [
+          "Audit long tasks using the Chrome DevTools Performance panel and isolate click handlers exceeding 50ms.",
+          "Move expensive calculations outside the render loop using `useMemo` or run them in Web Workers for heavy data processing.",
+          "Virtualize long lists using libraries like `@tanstack/react-virtual` so the browser only paints DOM nodes currently visible on the screen.",
+          "Keep bundle sizes lean by lazy-loading route components and heavy modal dialogs with `React.lazy`."
+        ],
+        "type": "list"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "As an independent web developer, I build fast, production-ready web applications. Explore my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to audit and optimize your React application's performance today."
+      }
+    ]
+  },
+  {
     "id": "stripe-metered-billing-saas-architecture",
     "slug": "stripe-metered-billing-saas-architecture",
     "title": "SaaS Pricing Architecture: Tiered and Metered Billing with Stripe",
