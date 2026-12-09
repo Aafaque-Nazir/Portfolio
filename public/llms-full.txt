@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Edge Caching Dynamic Web Content with Cloudflare Workers and Cache-Control**
+  URL: https://aafaque.in/blog/edge-caching-dynamic-content-cloudflare-workers/
+  Summary: Learn how to cache dynamic web content at the edge using Cloudflare Workers and custom Cache-Control headers with stale-while-revalidate.
 - **Lowering Interaction to Next Paint Below 100ms: Taming Heavy React Component Trees**
   URL: https://aafaque.in/blog/lowering-inp-react-heavy-trees/
   Summary: Learn how to optimize React Core Web Vitals, lower Interaction to Next Paint below 100ms, and clean up heavy component trees with real code fixes.

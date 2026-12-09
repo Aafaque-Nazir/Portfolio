@@ -1,5 +1,141 @@
 export const blogs = [
   {
+    "id": "edge-caching-dynamic-content-cloudflare-workers",
+    "slug": "edge-caching-dynamic-content-cloudflare-workers",
+    "title": "Edge Caching Dynamic Web Content with Cloudflare Workers and Cache-Control",
+    "seoTitle": "Edge Caching Dynamic Content via Cloudflare Workers",
+    "description": "Learn how to cache dynamic web content at the edge using Cloudflare Workers and custom Cache-Control headers with stale-while-revalidate.",
+    "publishedAt": "2026-12-09",
+    "updatedAt": "2026-12-09",
+    "readTime": "7 min read",
+    "category": "Web Performance",
+    "tags": [
+      "Cloudflare Workers",
+      "Edge Caching",
+      "Web Performance",
+      "HTTP Headers",
+      "TypeScript"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "Edge caching dynamic web content with Cloudflare Workers allows you to store server responses in edge CDN memory using headers like s-maxage and stale-while-revalidate. This serves cached pages in 15 to 30 milliseconds while quietly refreshing content in the background without user delays.",
+    "relatedProjectId": 17,
+    "faqs": [
+      {
+        "question": "What is the difference between max-age and s-maxage?",
+        "answer": "The max-age directive instructs web browsers how many seconds to cache a response locally. The s-maxage directive overrides max-age specifically for shared caches like Cloudflare's edge CDN, allowing you to keep edge responses fresh longer than browser memory."
+      },
+      {
+        "question": "How does stale-while-revalidate prevent slow database hits?",
+        "answer": "When a cached response expires, stale-while-revalidate immediately serves the old version to the user while dispatching a background fetch to the origin server to refresh the edge cache. This completely avoids blocking page loads on slow database queries."
+      },
+      {
+        "question": "How do you avoid caching authenticated user sessions at the edge?",
+        "answer": "In your Cloudflare Worker, inspect the request headers for session cookies or Authorization tokens. If present, set the Cache-Control header to private, no-store or bypass caches.default to prevent serving private user data to other visitors."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Problem with Traditional Origin-Dependent Dynamic Pages"
+      },
+      {
+        "type": "paragraph",
+        "text": "Every time a user requests a database-driven page without edge caching, your application server runs database queries, executes business logic, and renders HTML or JSON from scratch. Even with connection pooling and Redis caching on the origin, cross-continental round trips add hundreds of milliseconds of latency."
+      },
+      {
+        "type": "paragraph",
+        "text": "Static Site Generation (SSG) solves latency by generating static HTML at build time, but it breaks down when inventory, pricing, or availability data changes every few minutes. The practical solution is edge CDN dynamic caching: letting Cloudflare Workers inspect HTTP headers, evaluate query parameters, and serve dynamic content from memory at points of presence closest to your users."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Mastering Cache-Control: s-maxage and stale-while-revalidate"
+      },
+      {
+        "type": "paragraph",
+        "text": "Standard browser caching uses `Cache-Control: public, max-age=60`. This tells both the browser and edge CDNs to hold the response for 60 seconds. However, this causes stale reads in browsers if prices change, or forces developers to use `no-cache` and hammer origin databases on every hit."
+      },
+      {
+        "type": "paragraph",
+        "text": "By combining `s-maxage` and `stale-while-revalidate`, we separate client behavior from edge CDN behavior:"
+      },
+      {
+        "type": "list",
+        "items": [
+          "public: Allows intermediate proxies and edge nodes to cache the response.",
+          "max-age=0: Tells user browsers not to retain local copies, ensuring they always ask the edge CDN for the latest version.",
+          "s-maxage=120: Instructs Cloudflare edge nodes to consider the content fresh for 120 seconds.",
+          "stale-while-revalidate=600: Tells Cloudflare that if a request arrives within 600 seconds after s-maxage expires, serve the cached item immediately and trigger a background fetch to update the origin."
+        ]
+      },
+      {
+        "type": "callout",
+        "title": "Production Origin Header Pattern",
+        "text": "Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300. This pattern delivers sub-50ms responses to users across global nodes while limiting database queries to at most once per minute per edge location."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Implementing Edge Dynamic Caching in Cloudflare Workers"
+      },
+      {
+        "type": "paragraph",
+        "text": "A standard Cloudflare CDN setup only caches static file extensions like .png, .css, or .js by default. To cache HTML or dynamic JSON API responses, we write a Cloudflare Worker using the native `caches.default` API. Here is a production-grade TypeScript worker that handles edge caching, header sanitation, and authenticated session bypassing:"
+      },
+      {
+        "type": "code",
+        "language": "typescript",
+        "caption": "worker.ts - Edge Cache Handler with Authentication Guard",
+        "code": "export interface Env {\n  ORIGIN_URL: string;\n}\n\nexport default {\n  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {\n    // Only cache GET and HEAD requests\n    if (request.method !== 'GET' && request.method !== 'HEAD') {\n      return fetch(request);\n    }\n\n    const url = new URL(request.url);\n    const cache = caches.default;\n\n    // 1. Bypass edge cache for authenticated users\n    const hasSessionCookie = request.headers.get('Cookie')?.includes('session_token');\n    const hasAuthHeader = request.headers.has('Authorization');\n\n    if (hasSessionCookie || hasAuthHeader) {\n      const freshRequest = new Request(request);\n      freshRequest.headers.set('X-Edge-Cache', 'BYPASS');\n      return fetch(freshRequest);\n    }\n\n    // 2. Build a normalized cache key (strip tracking parameters)\n    const cleanUrl = new URL(request.url);\n    cleanUrl.searchParams.delete('utm_source');\n    cleanUrl.searchParams.delete('utm_medium');\n    cleanUrl.searchParams.delete('utm_campaign');\n    cleanUrl.searchParams.delete('fbclid');\n\n    const cacheKey = new Request(cleanUrl.toString(), request);\n\n    // 3. Attempt to match response in Cloudflare edge cache\n    let response = await cache.match(cacheKey);\n\n    if (response) {\n      const cachedResponse = new Response(response.body, response);\n      cachedResponse.headers.set('X-Edge-Cache-Status', 'HIT');\n      return cachedResponse;\n    }\n\n    // 4. Cache MISS: Fetch from origin server\n    const originUrl = new URL(url.pathname + url.search, env.ORIGIN_URL);\n    const originRequest = new Request(originUrl.toString(), request);\n\n    const originResponse = await fetch(originRequest);\n\n    // 5. Clone and verify cache eligibility\n    if (originResponse.status === 200) {\n      const cacheControl = originResponse.headers.get('Cache-Control') || '';\n      const isCacheable = !cacheControl.includes('no-store') && !cacheControl.includes('private');\n\n      if (isCacheable) {\n        // Create mutable response to store in Cache API\n        const responseToCache = new Response(originResponse.clone().body, originResponse);\n        \n        // Store response at the edge asynchronously\n        ctx.waitUntil(cache.put(cacheKey, responseToCache));\n      }\n    }\n\n    const edgeResponse = new Response(originResponse.body, originResponse);\n    edgeResponse.headers.set('X-Edge-Cache-Status', 'MISS');\n    return edgeResponse;\n  }\n};"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Real-World Application: Travel Portals and Real-Time Catalogs"
+      },
+      {
+        "type": "paragraph",
+        "text": "When building the travel booking and visa platform for [Al Raheeq Tourism](/projects/17/), edge delivery was critical. Prospective travelers in Dubai and overseas needed instant access to visa rates and package schedules without waiting on origin server database lookups."
+      },
+      {
+        "type": "paragraph",
+        "text": "By pairing structured database queries with edge delivery, currency conversions and visa fee structures are cached for 10 minutes at the edge with stale-while-revalidate enabled. When travel rates update in the admin dashboard, the edge cache serves the existing page instantly while refreshing rates quietly in the background. The end user never encounters a blank screen or a loading spinner."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Handling Cache Purging and Stale Data Hazards"
+      },
+      {
+        "type": "paragraph",
+        "text": "Edge caching without an invalidation plan leads to stale pricing and customer confusion. You can manage edge data consistency using three core strategies:"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Cloudflare Cache-Tag Headers: Include a 'Cache-Tag: visa-rates, package-dubai' header in origin responses. When an admin updates a package, send an automated POST request to Cloudflare's Purge API targeting only that specific tag.",
+          "Short s-maxage with generous stale-while-revalidate: Set s-maxage to 30 seconds and stale-while-revalidate to 300 seconds. This guarantees that traffic spikes never crash your origin while keeping data staleness under 30 seconds.",
+          "Bypass Headers: Configure your worker to inspect a secure shared secret header (e.g., 'X-Purge-Cache: true') so content editors can view live origin drafts immediately."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "As an independent web developer, I build fast, production-ready web applications with edge caching, clean database models, and modern frontend tools. Explore my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your project requirements."
+      }
+    ]
+  },
+  {
     "id": "lowering-inp-react-heavy-trees",
     "slug": "lowering-inp-react-heavy-trees",
     "title": "Lowering Interaction to Next Paint Below 100ms: Taming Heavy React Component Trees",
