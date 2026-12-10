@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Modern Image Optimization: AVIF vs WebP vs SVG in High-Traffic Portals**
+  URL: https://aafaque.in/blog/modern-image-optimization-avif-webp-svg/
+  Summary: Compare AVIF, WebP, and SVG formats with real Sharp pipeline benchmarks to lower LCP, reduce bandwidth, and speed up media-heavy web apps.
 - **Edge Caching Dynamic Web Content with Cloudflare Workers and Cache-Control**
   URL: https://aafaque.in/blog/edge-caching-dynamic-content-cloudflare-workers/
   Summary: Learn how to cache dynamic web content at the edge using Cloudflare Workers and custom Cache-Control headers with stale-while-revalidate.
