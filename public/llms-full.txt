@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Optimizing Google Tag Manager and Third-Party Tracking Scripts Without Destroying Total Blocking Time**
+  URL: https://aafaque.in/blog/optimize-gtm-third-party-scripts-total-blocking-time/
+  Summary: Learn how to optimize Google Tag Manager and defer heavy tracking scripts to cut Total Blocking Time and pass Core Web Vitals.
 - **Modern Image Optimization: AVIF vs WebP vs SVG in High-Traffic Portals**
   URL: https://aafaque.in/blog/modern-image-optimization-avif-webp-svg/
   Summary: Compare AVIF, WebP, and SVG formats with real Sharp pipeline benchmarks to lower LCP, reduce bandwidth, and speed up media-heavy web apps.
