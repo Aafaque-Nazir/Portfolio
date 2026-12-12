@@ -1,5 +1,136 @@
 export const blogs = [
   {
+    "id": "cloudflare-r2-presigned-url-upload-nextjs",
+    "slug": "cloudflare-r2-presigned-url-upload-nextjs",
+    "title": "Direct-to-R2 Presigned File Uploads in React and Next.js: Bypassing Serverless Size Limits",
+    "seoTitle": "Direct R2 Presigned Uploads in Next.js",
+    "description": "Upload large files directly to Cloudflare R2 using presigned URLs in Next.js and React. Avoid Vercel 4.5MB serverless payload limits.",
+    "publishedAt": "2026-12-12",
+    "updatedAt": "2026-12-12",
+    "readTime": "7 min read",
+    "category": "Real-Time & Full-Stack",
+    "tags": [
+      "Cloudflare R2",
+      "Next.js",
+      "React",
+      "AWS S3",
+      "TypeScript"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "To bypass serverless payload limits in Next.js, generate an S3-compatible presigned PUT URL via an API route using the AWS SDK, then upload the file straight from the React client to Cloudflare R2 with a standard fetch request.",
+    "relatedProjectId": 15,
+    "faqs": [
+      {
+        "question": "Why do file uploads fail on Vercel or AWS Lambda with 413 errors?",
+        "answer": "Serverless platforms enforce strict request body limits. Vercel limits serverless API request payloads to 4.5MB. Sending files through your Next.js API router breaches this threshold, throwing an HTTP 413 Payload Too Large error."
+      },
+      {
+        "question": "Why choose Cloudflare R2 over traditional AWS S3 for direct client uploads?",
+        "answer": "Cloudflare R2 provides full S3 API compatibility while charging zero egress fees. When users upload and download heavy media files, R2 keeps bandwidth costs predictable and significantly lower than standard AWS S3."
+      },
+      {
+        "question": "How do you protect direct uploads from unauthorized or malicious writes?",
+        "answer": "Issue presigned URLs only to authenticated users from a protected backend route. Enforce strict content-type headers, size boundaries, and generate unique non-colliding object keys using UUIDs or nanoids."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Serverless Payload Bottleneck"
+      },
+      {
+        "type": "paragraph",
+        "text": "When building media-heavy web platforms like [Aura Estate](/projects/15/), handling direct image and document uploads through standard Next.js route handlers quickly runs into serverless limits. Platforms like Vercel enforce a hard 4.5MB request body cap on serverless functions. If a user uploads an 8MB camera photo or a 25MB floor plan PDF directly to an API route, the edge gateway rejects the request with an HTTP 413 Payload Too Large status before your code runs."
+      },
+      {
+        "type": "paragraph",
+        "text": "Routing binary files through your web server also wastes CPU cycles, increases memory usage, and locks serverless execution time while waiting for slow mobile network uploads. The solution is direct client-to-storage uploading using presigned URLs with S3-compatible object stores like Cloudflare R2."
+      },
+      {
+        "type": "callout",
+        "title": "Zero Egress with Cloudflare R2",
+        "text": "Cloudflare R2 uses the standard AWS S3 API protocol but eliminates egress bandwidth charges entirely. This makes it an ideal storage target for user-generated media and heavy asset pipelines."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Backend: Generating S3 Presigned URLs in Next.js"
+      },
+      {
+        "type": "paragraph",
+        "text": "The Next.js backend has only one responsibility in this architecture: authenticate the user and generate a short-lived, signed PUT URL with cryptographic signatures. We use the official @aws-sdk/client-s3 and @aws-sdk/s3-request-presigner packages."
+      },
+      {
+        "type": "code",
+        "language": "typescript",
+        "caption": "app/api/uploads/presign/route.ts",
+        "code": "import { NextResponse } from \"next/server\";\nimport { S3Client, PutObjectCommand } from \"@aws-sdk/client-s3\";\nimport { getSignedUrl } from \"@aws-sdk/s3-request-presigner\";\nimport { randomUUID } from \"node:crypto\";\n\nconst r2 = new S3Client({\n  region: \"auto\",\n  endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,\n  credentials: {\n    accessKeyId: process.env.R2_ACCESS_KEY_ID!,\n    secretAccessKey: process.env.R2_SECRET_ACCESS_KEY!,\n  },\n});\n\nconst ALLOWED_TYPES = [\"image/jpeg\", \"image/png\", \"image/webp\", \"application/pdf\"];\nconst MAX_FILE_SIZE = 25 * 1024 * 1024; // 25MB\n\nexport async function POST(request: Request) {\n  try {\n    // In production, verify user session here\n    const { filename, contentType, size } = await request.json();\n\n    if (!ALLOWED_TYPES.includes(contentType)) {\n      return NextResponse.json({ error: \"File type not allowed\" }, { status: 400 });\n    }\n\n    if (size > MAX_FILE_SIZE) {\n      return NextResponse.json({ error: \"File exceeds 25MB limit\" }, { status: 400 });\n    }\n\n    const extension = filename.split(\".\").pop() || \"bin\";\n    const key = `uploads/${randomUUID()}.${extension}`;\n\n    const command = new PutObjectCommand({\n      Bucket: process.env.R2_BUCKET_NAME!,\n      Key: key,\n      ContentType: contentType,\n    });\n\n    // Generate URL valid for 60 seconds\n    const presignedUrl = await getSignedUrl(r2, command, { expiresIn: 60 });\n\n    return NextResponse.json({\n      url: presignedUrl,\n      key,\n      publicUrl: `${process.env.R2_PUBLIC_DOMAIN}/${key}`,\n    });\n  } catch (error) {\n    return NextResponse.json({ error: \"Failed to create upload URL\" }, { status: 500 });\n  }\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Cloudflare R2 CORS Configuration"
+      },
+      {
+        "type": "paragraph",
+        "text": "Because the browser sends an HTTP PUT request straight to Cloudflare's servers, the R2 bucket must allow cross-origin requests from your frontend domain. Configure this in the Cloudflare dashboard or via wrangler CLI under your bucket settings."
+      },
+      {
+        "type": "code",
+        "language": "json",
+        "caption": "cors-policy.json",
+        "code": "[\n  {\n    \"AllowedOrigins\": [\"https://yourdomain.com\", \"http://localhost:3000\"],\n    \"AllowedMethods\": [\"PUT\", \"GET\"],\n    \"AllowedHeaders\": [\"Content-Type\"],\n    \"ExposeHeaders\": [\"ETag\"],\n    \"MaxAgeSeconds\": 3600\n  }\n]"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Frontend: Direct Client Upload Component with Progress Tracking"
+      },
+      {
+        "type": "paragraph",
+        "text": "In React, we use standard XMLHttpRequest or fetch to upload the file. XMLHttpRequest remains useful when you need precise upload progress tracking for large media assets without pulling in heavy third-party UI libraries."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "components/FileUpload.tsx",
+        "code": "\"use client\";\n\nimport { useState } from \"react\";\n\nexport function FileUpload({\n  onUploadComplete,\n}: {\n  onUploadComplete: (url: string) => void;\n}) {\n  const [progress, setProgress] = useState<number | null>(null);\n  const [isUploading, setIsUploading] = useState(false);\n  const [error, setError] = useState<string | null>(null);\n\n  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {\n    const file = e.target.files?.[0];\n    if (!file) return;\n\n    setIsUploading(true);\n    setProgress(0);\n    setError(null);\n\n    try {\n      // Step 1: Request presigned PUT URL from Next.js backend\n      const presignRes = await fetch(\"/api/uploads/presign\", {\n        method: \"POST\",\n        headers: { \"Content-Type\": \"application/json\" },\n        body: JSON.stringify({\n          filename: file.name,\n          contentType: file.type,\n          size: file.size,\n        }),\n      });\n\n      if (!presignRes.ok) {\n        throw new Error(\"Failed to request upload signature\");\n      }\n\n      const { url, publicUrl } = await presignRes.json();\n\n      // Step 2: Upload directly to R2 using XMLHttpRequest for real progress\n      const xhr = new XMLHttpRequest();\n      xhr.open(\"PUT\", url, true);\n      xhr.setRequestHeader(\"Content-Type\", file.type);\n\n      xhr.upload.onprogress = (event) => {\n        if (event.lengthComputable) {\n          const percentage = Math.round((event.loaded / event.total) * 100);\n          setProgress(percentage);\n        }\n      };\n\n      xhr.onload = () => {\n        if (xhr.status >= 200 && xhr.status < 300) {\n          setProgress(100);\n          setIsUploading(false);\n          onUploadComplete(publicUrl);\n        } else {\n          setError(\"Upload to storage failed\");\n          setIsUploading(false);\n        }\n      };\n\n      xhr.onerror = () => {\n        setError(\"Network error during upload\");\n        setIsUploading(false);\n      };\n\n      xhr.send(file);\n    } catch (err) {\n      setError(err instanceof Error ? err.message : \"Upload failed\");\n      setIsUploading(false);\n    }\n  };\n\n  return (\n    <div className=\"w-full max-w-md rounded-lg border border-neutral-200 p-4\">\n      <label className=\"block text-sm font-medium text-neutral-800 mb-2\">\n        Upload Property Image or Document\n      </label>\n      <input\n        type=\"file\"\n        disabled={isUploading}\n        onChange={handleFileChange}\n        className=\"block w-full text-sm text-neutral-600 file:mr-4 file:py-2 file:px-4 file:rounded file:border-0 file:bg-neutral-900 file:text-white hover:file:bg-neutral-800\"\n      />\n\n      {isUploading && progress !== null && (\n        <div className=\"mt-4\">\n          <div className=\"h-2 w-full bg-neutral-100 rounded overflow-hidden\">\n            <div\n              className=\"h-full bg-blue-600 transition-all duration-150\"\n              style={{ width: `${progress}%` }}\n            />\n          </div>\n          <p className=\"text-xs text-neutral-500 mt-1\">Uploading: {progress}%</p>\n        </div>\n      )}\n\n      {error && <p className=\"text-xs text-red-600 mt-2\">{error}</p>}\n    </div>\n  );\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Architectural Benefits for Real-World Apps"
+      },
+      {
+        "type": "paragraph",
+        "text": "Direct uploads resolve the performance degradation common in full-stack JavaScript apps. When your serverless runtime never handles binary payloads, several architectural benefits take effect:"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Eliminated Server Memory Spikes: Node.js processes never buffer large chunks or handle multipart streams in memory.",
+          "Zero Serverless Timeout Errors: Slow cellular connections upload directly to Cloudflare edge nodes without keeping your Vercel or Lambda execution timer ticking.",
+          "Predictable Low Hosting Costs: Your compute layer only runs lightweight JSON operations, while R2 handles terabytes of assets with no egress charges."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Whether you are designing a high-load platform or need clean cloud storage workflows, I build scalable full-stack applications tailored to your business needs. Check out my [Full-Stack Web Development Services](/services/) or [get in touch for a consultation](/contact/)."
+      }
+    ]
+  },
+  {
     "id": "optimize-gtm-third-party-scripts-total-blocking-time",
     "slug": "optimize-gtm-third-party-scripts-total-blocking-time",
     "title": "Optimizing Google Tag Manager and Third-Party Tracking Scripts Without Destroying Total Blocking Time",

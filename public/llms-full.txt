@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Direct-to-R2 Presigned File Uploads in React and Next.js: Bypassing Serverless Size Limits**
+  URL: https://aafaque.in/blog/cloudflare-r2-presigned-url-upload-nextjs/
+  Summary: Upload large files directly to Cloudflare R2 using presigned URLs in Next.js and React. Avoid Vercel 4.5MB serverless payload limits.
 - **Optimizing Google Tag Manager and Third-Party Tracking Scripts Without Destroying Total Blocking Time**
   URL: https://aafaque.in/blog/optimize-gtm-third-party-scripts-total-blocking-time/
   Summary: Learn how to optimize Google Tag Manager and defer heavy tracking scripts to cut Total Blocking Time and pass Core Web Vitals.
