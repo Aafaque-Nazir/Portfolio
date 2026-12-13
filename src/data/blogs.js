@@ -1,5 +1,133 @@
 export const blogs = [
   {
+    "id": "react-19-optimistic-stock-transfers",
+    "slug": "react-19-optimistic-stock-transfers",
+    "title": "Building Real-Time Multi-Godown Stock Transfers with Optimistic UI in React 19",
+    "seoTitle": "React 19 Optimistic Stock Transfers: Complete Guide",
+    "description": "Learn how to build real time stock sync and multi-godown transfers using React 19 optimistic UI and clean PostgreSQL atomic transactions.",
+    "publishedAt": "2026-12-13",
+    "updatedAt": "2026-12-13",
+    "readTime": "7 min read",
+    "category": "Real-Time & Full-Stack",
+    "tags": [
+      "React 19",
+      "Optimistic UI",
+      "Inventory Management",
+      "Real-Time Sync",
+      "PostgreSQL"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "React 19 optimistic UI handles inventory transfers by using the useOptimistic hook to immediately update source and destination godown balances in the browser before server confirmation. If the background PostgreSQL transaction fails due to negative stock checks, React automatically rolls back the UI state to match the real database balance.",
+    "relatedProjectId": 1,
+    "faqs": [
+      {
+        "question": "Why is optimistic UI necessary for warehouse inventory transfers?",
+        "answer": "Warehouse staff move physical goods rapidly. Waiting 400ms to 1.5 seconds for network rounds during dispatch checks slows down barcode scanning and truck loading. Optimistic UI updates the screen instantly so warehouse workers can continue processing batches without lag."
+      },
+      {
+        "question": "How does React 19 handle rollbacks if a stock transfer fails?",
+        "answer": "When using React 19's useOptimistic hook alongside Server Actions or useActionState, the optimistic state is tied directly to the transition lifecycle. If the server action rejects or throws an error (such as an insufficient stock constraint), the state automatically reverts to the original server value without manual state cleanup."
+      },
+      {
+        "question": "How do you avoid race conditions when two godowns claim the same SKU?",
+        "answer": "Never rely solely on client-side state. The backend database must execute transfers inside an ACID transaction with a row-level lock (such as SELECT FOR UPDATE) and a database CHECK constraint ensuring quantity >= 0. If two transfers occur at once, the second waits for the lock and fails cleanly if balance is depleted."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Latency Problem in Multi-Godown Inventory Operations"
+      },
+      {
+        "type": "paragraph",
+        "text": "When managing wholesale warehouses or distributed godowns, inventory transfers happen quickly. Workers scan a pallet at a central godown in Bhiwandi and immediately schedule its transit to a hub in Navi Mumbai. In standard web applications, every movement requires an HTTP POST request, a database lock, and a re-render cycle before the screen reflects the new stock count."
+      },
+      {
+        "type": "paragraph",
+        "text": "If a warehouse operator has to wait a full second after every barcode scan to see whether stock was deducted, dispatch bottlenecks emerge. While building [Inventory Management / InvMaster OS](/projects/1/), our wholesale and godown inventory platform, addressing this delay was critical. Workers needed instant visual feedback on screen, while the system still enforced strict PostgreSQL constraints behind the scenes."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Using React 19 useOptimistic for Instant Transfers"
+      },
+      {
+        "type": "paragraph",
+        "text": "React 19 introduces the native `useOptimistic` hook, which simplifies how we display predicted server state. Instead of managing complex temporary state variables or global Redux undo stacks, `useOptimistic` lets us calculate immediate UI values during an asynchronous action transition."
+      },
+      {
+        "type": "paragraph",
+        "text": "Here is an implementation showing how to deduct stock from the source godown and add it to the destination godown before the network request finishes:"
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "React 19 Optimistic Inventory Transfer Component",
+        "code": "\"use client\";\n\nimport { useOptimistic, useTransition } from \"react\";\nimport { transferGodownStockAction } from \"@/actions/inventory\";\n\ninterface GodownStock {\n  godownId: string;\n  name: string;\n  availableQty: number;\n}\n\ninterface TransferPayload {\n  sku: string;\n  fromGodownId: string;\n  toGodownId: string;\n  quantity: number;\n}\n\nexport function GodownTransferCard({\n  initialGodowns,\n  sku\n}: {\n  initialGodowns: GodownStock[];\n  sku: string;\n}) {\n  const [isPending, startTransition] = useTransition();\n\n  const [optimisticGodowns, setOptimisticGodowns] = useOptimistic(\n    initialGodowns,\n    (state: GodownStock[], transfer: TransferPayload) => {\n      return state.map((godown) => {\n        if (godown.godownId === transfer.fromGodownId) {\n          return { ...godown, availableQty: godown.availableQty - transfer.quantity };\n        }\n        if (godown.godownId === transfer.toGodownId) {\n          return { ...godown, availableQty: godown.availableQty + transfer.quantity };\n        }\n        return godown;\n      });\n    }\n  );\n\n  const handleTransfer = async (formData: FormData) => {\n    const fromGodownId = formData.get(\"fromGodownId\") as string;\n    const toGodownId = formData.get(\"toGodownId\") as string;\n    const quantity = Number(formData.get(\"quantity\"));\n\n    const payload: TransferPayload = { sku, fromGodownId, toGodownId, quantity };\n\n    startTransition(async () => {\n      setOptimisticGodowns(payload);\n      const result = await transferGodownStockAction(payload);\n      if (!result.success) {\n        alert(result.error || \"Failed to process stock transfer\");\n      }\n    });\n  };\n\n  return (\n    <div className=\"space-y-4 rounded-lg border p-6\">\n      <h3 className=\"text-lg font-semibold\">SKU: {sku} Balance Across Godowns</h3>\n      <div className=\"grid grid-cols-2 gap-4\">\n        {optimisticGodowns.map((g) => (\n          <div key={g.godownId} className=\"rounded bg-gray-50 p-4 border\">\n            <p className=\"text-sm text-gray-500\">{g.name}</p>\n            <p className=\"text-2xl font-bold\">{g.availableQty} units</p>\n          </div>\n        ))}\n      </div>\n      <form action={handleTransfer} className=\"flex gap-2 items-center\">\n        <input type=\"hidden\" name=\"fromGodownId\" value=\"godown-bhiwandi\" />\n        <input type=\"hidden\" name=\"toGodownId\" value=\"godown-taloja\" />\n        <input\n          type=\"number\"\n          name=\"quantity\"\n          min=\"1\"\n          defaultValue=\"50\"\n          className=\"border rounded px-3 py-2 w-32\"\n        />\n        <button\n          type=\"submit\"\n          disabled={isPending}\n          className=\"bg-blue-600 text-white px-4 py-2 rounded hover:bg-blue-700 disabled:opacity-50\"\n        >\n          {isPending ? \"Transferring...\" : \"Dispatch Pallet\"}\n        </button>\n      </form>\n    </div>\n  );\n}"
+      },
+      {
+        "type": "callout",
+        "title": "Automatic Rollback Guarantee",
+        "text": "If `transferGodownStockAction` throws an exception or rejects, React 19 discards the optimistic update automatically when the transition completes, restoring the actual server-rendered balance without manual rollback code."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "PostgreSQL Atomic Transactions: Enforcing Inventory Integrity"
+      },
+      {
+        "type": "paragraph",
+        "text": "Optimistic UI makes screens responsive, but the database remains the ultimate source of truth. Under no circumstance should a client-side prediction permit negative inventory. Stock movements must run inside an ACID transaction with strict row locks."
+      },
+      {
+        "type": "code",
+        "language": "sql",
+        "caption": "Safe Multi-Godown Transfer Stored Procedure",
+        "code": "CREATE OR REPLACE FUNCTION transfer_godown_stock(\n  p_sku TEXT,\n  p_from_godown TEXT,\n  p_to_godown TEXT,\n  p_qty INT\n)\nRETURNS VOID AS $$\nDECLARE\n  v_current_stock INT;\nBEGIN\n  -- Lock the source row to prevent concurrent overdraft\n  SELECT quantity INTO v_current_stock\n  FROM godown_stocks\n  WHERE godown_id = p_from_godown AND sku = p_sku\n  FOR UPDATE;\n\n  IF v_current_stock IS NULL OR v_current_stock < p_qty THEN\n    RAISE EXCEPTION 'Insufficient stock in source godown. Available: %', COALESCE(v_current_stock, 0);\n  END IF;\n\n  -- Deduct from source\n  UPDATE godown_stocks\n  SET quantity = quantity - p_qty,\n      updated_at = NOW()\n  WHERE godown_id = p_from_godown AND sku = p_sku;\n\n  -- Add to destination (insert if record does not exist yet)\n  INSERT INTO godown_stocks (godown_id, sku, quantity, updated_at)\n  VALUES (p_to_godown, p_sku, p_qty, NOW())\n  ON CONFLICT (godown_id, sku)\n  DO UPDATE SET\n    quantity = godown_stocks.quantity + EXCLUDED.quantity,\n    updated_at = NOW();\nEND;\n$$ LANGUAGE plpgsql;"
+      },
+      {
+        "type": "paragraph",
+        "text": "By wrapping operations in `SELECT FOR UPDATE`, parallel dispatch scans on the same pallet cannot deduct more units than physically exist. If a race condition happens, the database rejects the second query, and React 19 rolls the interface back immediately with an error notification."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Broadcasting Changes with Real-Time Stock Sync"
+      },
+      {
+        "type": "paragraph",
+        "text": "An optimistic update only updates the screen of the worker who clicked dispatch. Other warehouse managers looking at their own monitors need real-time stock sync. We handle this through WebSocket listeners or Supabase Realtime channels."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Use PostgreSQL CDC (Change Data Capture) or LISTEN/NOTIFY to emit balance change events.",
+          "Subscribe your React client to channel updates filtered by godown ID and active SKU categories.",
+          "When a remote change arrives, update the parent server state using router cache invalidation or local state reducers."
+        ]
+      },
+      {
+        "type": "paragraph",
+        "text": "This setup keeps everyone synchronized. The operator initiating the action gets instant response with zero perceived waiting time, while supervisors at receiving hubs see incoming numbers increment within seconds."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Building production web software requires both fast client interfaces and reliable database integrity. Whether you are building an ERP, a warehouse platform, or complex real-time workflows, I can help you design clean, scalable systems. Explore my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your project."
+      }
+    ]
+  },
+  {
     "id": "cloudflare-r2-presigned-url-upload-nextjs",
     "slug": "cloudflare-r2-presigned-url-upload-nextjs",
     "title": "Direct-to-R2 Presigned File Uploads in React and Next.js: Bypassing Serverless Size Limits",

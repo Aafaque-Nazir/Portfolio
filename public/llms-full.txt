@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building Real-Time Multi-Godown Stock Transfers with Optimistic UI in React 19**
+  URL: https://aafaque.in/blog/react-19-optimistic-stock-transfers/
+  Summary: Learn how to build real time stock sync and multi-godown transfers using React 19 optimistic UI and clean PostgreSQL atomic transactions.
 - **Direct-to-R2 Presigned File Uploads in React and Next.js: Bypassing Serverless Size Limits**
   URL: https://aafaque.in/blog/cloudflare-r2-presigned-url-upload-nextjs/
   Summary: Upload large files directly to Cloudflare R2 using presigned URLs in Next.js and React. Avoid Vercel 4.5MB serverless payload limits.
