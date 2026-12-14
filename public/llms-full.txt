@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Self-Hosting Next.js 15 with Docker and Coolify: Cutting Vercel Infrastructure Bills by 80%**
+  URL: https://aafaque.in/blog/self-hosting-nextjs-15-docker-coolify-cut-vercel-costs/
+  Summary: Learn how to self-host Next.js 15 using Docker and Coolify on a VPS. Slash your Vercel cloud bills by 80% with simple, predictable setups.
 - **Building Real-Time Multi-Godown Stock Transfers with Optimistic UI in React 19**
   URL: https://aafaque.in/blog/react-19-optimistic-stock-transfers/
   Summary: Learn how to build real time stock sync and multi-godown transfers using React 19 optimistic UI and clean PostgreSQL atomic transactions.

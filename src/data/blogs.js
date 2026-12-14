@@ -1,5 +1,141 @@
 export const blogs = [
   {
+    "id": "self-hosting-nextjs-15-docker-coolify-cut-vercel-costs",
+    "slug": "self-hosting-nextjs-15-docker-coolify-cut-vercel-costs",
+    "title": "Self-Hosting Next.js 15 with Docker and Coolify: Cutting Vercel Infrastructure Bills by 80%",
+    "seoTitle": "Self-Host Next.js 15 on Coolify: Cut Vercel Costs",
+    "description": "Learn how to self-host Next.js 15 using Docker and Coolify on a VPS. Slash your Vercel cloud bills by 80% with simple, predictable setups.",
+    "publishedAt": "2026-12-14",
+    "updatedAt": "2026-12-14",
+    "readTime": "7 min read",
+    "category": "Frameworks & Tools",
+    "tags": [
+      "Next.js 15",
+      "Docker",
+      "Coolify",
+      "DevOps",
+      "Self-Hosting",
+      "Cost Optimization"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "To cut Vercel hosting costs by up to 80%, enable standalone output in your Next.js 15 config, build a multi-stage Docker container, and deploy it onto a standard VPS managed by Coolify. You get Git-based deployments, automated SSL certificates, and fixed monthly infrastructure costs without serverless bandwidth markups.",
+    "relatedProjectId": 1,
+    "faqs": [
+      {
+        "question": "Does self-hosting Next.js break React Server Components or Server Actions?",
+        "answer": "No. When using Next.js standalone output with Node.js in Docker, Server Components, Server Actions, dynamic rendering, and Route Handlers work identically to how they run on Vercel."
+      },
+      {
+        "question": "How does Coolify handle SSL certificates and zero-downtime deploys?",
+        "answer": "Coolify uses Traefik as its default reverse proxy. It automatically issues and renews free Let's Encrypt SSL certificates for your domains and switches traffic only after your new Docker container passes its health checks."
+      },
+      {
+        "question": "What server specs do I need to run Coolify and Next.js 15?",
+        "answer": "A standard VPS with 2 vCPUs and 4GB RAM (costing around $5 to $10 per month on Hetzner or DigitalOcean) can comfortably run the Coolify control plane, PostgreSQL, and 2 to 3 Next.js applications."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Why Vercel Bills Spiral Out of Control"
+      },
+      {
+        "type": "paragraph",
+        "text": "Vercel offers an excellent developer experience for hobby projects. But once your web application handles real daily traffic, production database connections, and background operations, the serverless pricing model becomes unpredictable. Teams quickly hit paywalls on bandwidth ($40 per 100 GB overage), image optimization fees, team seats ($20 per seat per month), and function duration limits."
+      },
+      {
+        "type": "paragraph",
+        "text": "When building [Inventory Management / InvMaster OS](/projects/1/), our internal warehouse dashboard handled continuous barcode scans, real-time stock deductions, and constant server-side queries. Placing this workload on serverless functions led to execution spikes and cold starts. By moving to a dedicated VPS managed via Coolify, we cut monthly infrastructure expenses from over $130 down to a flat $10 server, with zero loss in developer ergonomics."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Configuring Next.js 15 for Standalone Mode"
+      },
+      {
+        "type": "paragraph",
+        "text": "Next.js comes with built-in support for Docker through its standalone build output. When enabled, Next.js traces all package imports and builds a stripped-down `node_modules` folder inside `.next/standalone`, eliminating unnecessary dependencies and shrinking container image size from 1.2 GB down to under 120 MB."
+      },
+      {
+        "type": "code",
+        "language": "typescript",
+        "caption": "next.config.ts - Enable standalone output",
+        "code": "import type { NextConfig } from 'next';\n\nconst nextConfig: NextConfig = {\n  output: 'standalone',\n  poweredByHeader: false,\n  reactStrictMode: true,\n  // Ensure images work without third-party vendor lock-in\n  images: {\n    remotePatterns: [\n      {\n        protocol: 'https',\n        hostname: '**',\n      },\n    ],\n  },\n};\n\nexport default nextConfig;"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Production Multi-Stage Dockerfile"
+      },
+      {
+        "type": "paragraph",
+        "text": "Here is the production Dockerfile we use for Next.js 15. It uses Alpine Linux, separates dependencies into isolated build cache layers, and runs the application under a non-root user for security."
+      },
+      {
+        "type": "code",
+        "language": "dockerfile",
+        "caption": "Dockerfile - Multi-stage build for Next.js 15 standalone",
+        "code": "FROM node:20-alpine AS base\nWORKDIR /app\nRUN apk add --no-cache libc6-compat\n\n# Stage 1: Install dependencies\nFROM base AS deps\nCOPY package.json package-lock.json* ./ \nRUN npm ci\n\n# Stage 2: Build the application\nFROM base AS builder\nCOPY --from=deps /app/node_modules ./node_modules\nCOPY . .\nENV NEXT_TELEMETRY_DISABLED=1\nENV NODE_ENV=production\nRUN npm run build\n\n# Stage 3: Production runner\nFROM base AS runner\nENV NODE_ENV=production\nENV NEXT_TELEMETRY_DISABLED=1\nENV PORT=3000\nENV HOSTNAME=\"0.0.0.0\"\n\nRUN addgroup --system --gid 1001 nodejs\nRUN adduser --system --uid 1001 nextjs\n\n# Copy public assets and standalone output\nCOPY --from=builder /app/public ./public\nCOPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./\nCOPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static\n\nUSER nextjs\nEXPOSE 3000\n\nCMD [\"node\", \"server.js\"]"
+      },
+      {
+        "type": "callout",
+        "title": "Static Assets Caveat",
+        "text": "Notice the copy commands for `/public` and `/.next/static`. The standalone output only contains server-side JavaScript code. You must manually copy the static directories into the final container runner layer so your CSS and client bundles load properly."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Deploying on Coolify: The Self-Hosted Cloud"
+      },
+      {
+        "type": "paragraph",
+        "text": "Coolify is an open-source, self-hosted platform-as-a-service (PaaS). It turns any clean Ubuntu server into a complete deployment hub with Git push webhooks, automatic SSL, preview environments, and database backups."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Provision a clean Ubuntu 24.04 VPS on Hetzner, OVH, or DigitalOcean.",
+          "Install Coolify by running: `curl -fsSL https://cdn.coollabs.io/coolify/install.sh | bash`",
+          "Log in to the dashboard, connect your GitHub or GitLab repository, and choose Dockerfile deployment.",
+          "Set your domain name (e.g., app.yourdomain.com). Coolify's built-in Traefik proxy handles SSL issuance automatically via Let's Encrypt.",
+          "Add your environment variables inside the Coolify dashboard and click Deploy."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Cost and Performance Comparison"
+      },
+      {
+        "type": "paragraph",
+        "text": "For an active production app serving 500,000 monthly pageviews with dynamic server rendering and database calls, here is the real financial comparison:"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Vercel Pro: $20/seat + image transformations ($5/1k) + edge function overages = $90 to $160/month.",
+          "Self-Hosted VPS on Hetzner (CX32: 4 vCPU, 8 GB RAM, 80 GB NVMe, 20 TB Traffic): $9.50/month flat.",
+          "Total Monthly Savings: 85% to 92% reduction with fixed, predictable billing."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Tired of unpredictable cloud bills or slow serverless cold starts? As an independent full-stack engineer, I design clean web applications and handle production deployments that stay cost-effective under heavy load. Check out my [Full-Stack Web Development Services](/services/) or [Get in touch with Aafaque](/contact/) to discuss your setup."
+      }
+    ]
+  },
+  {
     "id": "react-19-optimistic-stock-transfers",
     "slug": "react-19-optimistic-stock-transfers",
     "title": "Building Real-Time Multi-Godown Stock Transfers with Optimistic UI in React 19",
