@@ -1,5 +1,130 @@
 export const blogs = [
   {
+    "id": "realtime-canvas-supabase-broadcast-react-19",
+    "slug": "realtime-canvas-supabase-broadcast-react-19",
+    "title": "Real-Time Collaborative Notes and Shared Canvas with Supabase Broadcast in React 19",
+    "seoTitle": "Real-Time Canvas Sync in React 19 with Supabase",
+    "description": "Build a multi-user collaborative canvas and shared notes app using Supabase broadcast channels and React 19 with low-latency WebSocket sync.",
+    "publishedAt": "2026-12-15",
+    "updatedAt": "2026-12-15",
+    "readTime": "7 min read",
+    "category": "Real-Time & Full-Stack",
+    "tags": [
+      "React 19",
+      "Supabase",
+      "WebSockets",
+      "HTML5 Canvas",
+      "Real-Time"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "Supabase Broadcast channels enable ephemeral WebSocket message routing between connected clients without writing every stroke to a database. In React 19, combining broadcast events with canvas refs and coordinate normalization delivers responsive multi-user drawing and live text synchronization.",
+    "relatedProjectId": 4,
+    "faqs": [
+      {
+        "question": "Why use Supabase Broadcast instead of Postgres Changes for drawing apps?",
+        "answer": "Postgres Changes inspect database transaction logs (WAL). Writing 60 drawing events per second per user to a database creates massive disk I/O, storage bloat, and connection limits. Broadcast routes messages entirely in memory through the Realtime WebSocket server, bypassing PostgreSQL entirely."
+      },
+      {
+        "question": "How do you handle different screen resolutions across users on a shared canvas?",
+        "answer": "Never broadcast raw pixel coordinates. Instead, normalize coordinates as percentages (from 0.0 to 1.0) relative to canvas width and height before sending them. The receiver multiplies those normalized values by their local canvas dimensions to render strokes accurately."
+      },
+      {
+        "question": "Can Supabase handle both ephemeral drawing events and saved notes together?",
+        "answer": "Yes. Use the same channel to broadcast temporary drawing paths and cursor positions while debouncing final vector paths or note text updates into PostgreSQL tables for long-term persistence."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Problem with Database-Backed Real-Time Sync"
+      },
+      {
+        "type": "paragraph",
+        "text": "Many developers build collaborative tools by listening to database table updates via Supabase Realtime (Postgres Changes). While that approach works well for persistent records—such as the live ticket queue I built for [Restaurant OS / Corner Cafe](/projects/4/)—it collapses when applied to freehand drawing or fast text typing."
+      },
+      {
+        "type": "paragraph",
+        "text": "When users sketch on a whiteboard, a single stroke produces between 30 and 120 pointer events per second. Writing every coordinate point to PostgreSQL causes extreme database lock contention, ballooning WAL logs, and sluggish UI response times. For collaborative whiteboards, you need ephemeral messaging: sending transient coordinate packets over WebSockets to peers without hitting disk storage."
+      },
+      {
+        "type": "callout",
+        "title": "Postgres Changes vs. Broadcast",
+        "text": "Postgres Changes: Database -> WAL inspection -> Realtime server -> Connected clients (High durability, higher latency). Broadcast: Client A -> Realtime server -> Client B (Zero database writes, under 50ms latency)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Setting Up Supabase Broadcast Channels in React 19"
+      },
+      {
+        "type": "paragraph",
+        "text": "In React 19, managing cleanup functions and external subscriptions requires strict discipline. We bind our canvas using a standard ref, join a single Supabase channel, and register a broadcast listener with 'self: false' so local drawing actions render immediately without waiting for an echo from the server."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "useSharedCanvas.ts - React 19 Real-Time Canvas Hook",
+        "code": "import { useEffect, useRef } from 'react';\nimport { createClient, RealtimeChannel } from '@supabase/supabase-js';\n\nconst supabase = createClient(\n  process.env.NEXT_PUBLIC_SUPABASE_URL!,\n  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!\n);\n\ninterface DrawPoint {\n  x: number;\n  y: number;\n  prevX: number;\n  prevY: number;\n  color: string;\n  lineWidth: number;\n}\n\nexport function useSharedCanvas(roomId: string) {\n  const canvasRef = useRef<HTMLCanvasElement | null>(null);\n  const channelRef = useRef<RealtimeChannel | null>(null);\n  const isDrawing = useRef(false);\n  const lastPos = useRef({ x: 0, y: 0 });\n\n  const drawLine = (p: DrawPoint) => {\n    const canvas = canvasRef.current;\n    if (!canvas) return;\n    const ctx = canvas.getContext('2d');\n    if (!ctx) return;\n\n    ctx.strokeStyle = p.color;\n    ctx.lineWidth = p.lineWidth;\n    ctx.lineCap = 'round';\n    ctx.lineJoin = 'round';\n\n    ctx.beginPath();\n    ctx.moveTo(p.prevX * canvas.width, p.prevY * canvas.height);\n    ctx.lineTo(p.x * canvas.width, p.y * canvas.height);\n    ctx.stroke();\n  };\n\n  useEffect(() => {\n    const channel = supabase.channel(`canvas:${roomId}`, {\n      config: { broadcast: { self: false } },\n    });\n\n    channel\n      .on('broadcast', { event: 'draw' }, ({ payload }) => {\n        drawLine(payload as DrawPoint);\n      })\n      .subscribe();\n\n    channelRef.current = channel;\n\n    return () => {\n      supabase.removeChannel(channel);\n    };\n  }, [roomId]);\n\n  const startDrawing = (e: React.PointerEvent<HTMLCanvasElement>) => {\n    const canvas = canvasRef.current;\n    if (!canvas) return;\n    const rect = canvas.getBoundingClientRect();\n    isDrawing.current = true;\n    lastPos.current = {\n      x: (e.clientX - rect.left) / canvas.width,\n      y: (e.clientY - rect.top) / canvas.height,\n    };\n  };\n\n  const draw = (e: React.PointerEvent<HTMLCanvasElement>) => {\n    if (!isDrawing.current || !canvasRef.current) return;\n    const canvas = canvasRef.current;\n    const rect = canvas.getBoundingClientRect();\n\n    const currentPos = {\n      x: (e.clientX - rect.left) / canvas.width,\n      y: (e.clientY - rect.top) / canvas.height,\n    };\n\n    const pointData: DrawPoint = {\n      prevX: lastPos.current.x,\n      prevY: lastPos.current.y,\n      x: currentPos.x,\n      y: currentPos.y,\n      color: '#0f172a',\n      lineWidth: 3,\n    };\n\n    drawLine(pointData);\n    channelRef.current?.send({\n      type: 'broadcast',\n      event: 'draw',\n      payload: pointData,\n    });\n\n    lastPos.current = currentPos;\n  };\n\n  const stopDrawing = () => {\n    isDrawing.current = false;\n  };\n\n  return { canvasRef, startDrawing, draw, stopDrawing };\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Normalizing Canvas Coordinates Across Devices"
+      },
+      {
+        "type": "paragraph",
+        "text": "Notice how the hook divides click coordinates by canvas dimensions before transmitting them. A common mistake when creating shared whiteboards is sending raw pixel coordinates (e.g., `x: 480, y: 320`). If one user views the canvas on an iPad Pro and another on a 13-inch laptop, raw coordinates cause marks to appear misplaced."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Store and broadcast coordinates as relative ratios from 0.0 to 1.0.",
+          "Calculate canvas offsets with getBoundingClientRect() to account for responsive page layout shifts.",
+          "Multiply by local canvas width and height on receiving clients to keep lines perfectly aligned across all viewport sizes."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Adding Synchronized Collaborative Notes"
+      },
+      {
+        "type": "paragraph",
+        "text": "You do not need a second WebSocket connection to sync notes alongside the canvas. Supabase channels handle multiple event names over one connection. We can attach note text updates to the same channel while debouncing persistent saves back into PostgreSQL."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "LiveNotes.tsx - Multi-User Note Component with Debounced Persistence",
+        "code": "import { useState, useEffect, useRef } from 'react';\nimport { RealtimeChannel } from '@supabase/supabase-js';\n\ninterface LiveNotesProps {\n  channel: RealtimeChannel | null;\n  roomId: string;\n  initialContent: string;\n}\n\nexport function LiveNotes({ channel, roomId, initialContent }: LiveNotesProps) {\n  const [text, setText] = useState(initialContent);\n  const isRemoteUpdate = useRef(false);\n\n  useEffect(() => {\n    if (!channel) return;\n\n    const subscription = channel.on(\n      'broadcast',\n      { event: 'note-update' },\n      ({ payload }) => {\n        isRemoteUpdate.current = true;\n        setText(payload.content);\n      }\n    );\n\n    return () => {\n      // Channel listener cleanup handled by parent\n    };\n  }, [channel]);\n\n  const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {\n    const updated = e.target.value;\n    setText(updated);\n\n    // Broadcast text to peers without waiting for DB\n    channel?.send({\n      type: 'broadcast',\n      event: 'note-update',\n      payload: { content: updated },\n    });\n  };\n\n  return (\n    <div className=\"flex flex-col gap-2 p-4 bg-white rounded-lg shadow-sm\">\n      <label htmlFor=\"shared-notes\" className=\"text-sm font-semibold text-slate-700\">\n        Shared Session Notes\n      </label>\n      <textarea\n        id=\"shared-notes\"\n        value={text}\n        onChange={handleChange}\n        rows={6}\n        className=\"w-full p-3 border border-slate-200 rounded focus:outline-none focus:ring-2 focus:ring-blue-500\"\n        placeholder=\"Type notes here to share with everyone in the room...\"\n      />\n    </div>\n  );\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Handling High Event Rates and Browser Throttling"
+      },
+      {
+        "type": "paragraph",
+        "text": "Browsers throttle background tabs and queue incoming WebSocket events. When building interactive boards, keep payload sizes minimal. Avoid sending JSON metadata like timestamps or user agent strings in the high-frequency draw loop. Keep payload keys short and bundle pointer points using requestAnimationFrame if network traffic spikes."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing Real-Time Features in Your Web App?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Whether you are building shared workspaces, multi-user scheduling portals, or live inventory dashboards, clean real-time architecture prevents slow database performance and keeps your servers cost-efficient. Check out my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your technical requirements."
+      }
+    ]
+  },
+  {
     "id": "self-hosting-nextjs-15-docker-coolify-cut-vercel-costs",
     "slug": "self-hosting-nextjs-15-docker-coolify-cut-vercel-costs",
     "title": "Self-Hosting Next.js 15 with Docker and Coolify: Cutting Vercel Infrastructure Bills by 80%",

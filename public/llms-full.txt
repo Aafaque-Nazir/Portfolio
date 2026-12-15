@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Real-Time Collaborative Notes and Shared Canvas with Supabase Broadcast in React 19**
+  URL: https://aafaque.in/blog/realtime-canvas-supabase-broadcast-react-19/
+  Summary: Build a multi-user collaborative canvas and shared notes app using Supabase broadcast channels and React 19 with low-latency WebSocket sync.
 - **Self-Hosting Next.js 15 with Docker and Coolify: Cutting Vercel Infrastructure Bills by 80%**
   URL: https://aafaque.in/blog/self-hosting-nextjs-15-docker-coolify-cut-vercel-costs/
   Summary: Learn how to self-host Next.js 15 using Docker and Coolify on a VPS. Slash your Vercel cloud bills by 80% with simple, predictable setups.
