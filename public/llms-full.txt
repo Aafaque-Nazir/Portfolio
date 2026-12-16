@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building Real-Time Web Push Notifications with Node.js**
+  URL: https://aafaque.in/blog/building-web-push-notifications-nodejs-vapid/
+  Summary: Learn to build real-time push notifications using the Web Push API, Node.js, and VAPID keys for reliable browser messaging without third-party tools.
 - **Real-Time Collaborative Notes and Shared Canvas with Supabase Broadcast in React 19**
   URL: https://aafaque.in/blog/realtime-canvas-supabase-broadcast-react-19/
   Summary: Build a multi-user collaborative canvas and shared notes app using Supabase broadcast channels and React 19 with low-latency WebSocket sync.

@@ -1,0 +1,108 @@
+{
+  "id": "building-web-push-notifications-nodejs-vapid",
+  "slug": "building-web-push-notifications-nodejs-vapid",
+  "title": "Building Real-Time Web Push Notifications with Node.js",
+  "seoTitle": "Web Push Notifications with Node.js and VAPID",
+  "description": "Learn to build real-time push notifications using the Web Push API, Node.js, and VAPID keys for reliable browser messaging without third-party tools.",
+  "publishedAt": "2026-12-16",
+  "updatedAt": "2026-12-16",
+  "readTime": "7 min read",
+  "category": "Real-Time & Full-Stack",
+  "tags": [
+    "Node.js",
+    "Web Push API",
+    "Service Workers"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "Web Push notifications use the browser's Push API and a service worker to receive messages from a server. Using VAPID keys ensures secure communication between your Node.js backend and the browser push service without needing a paid third-party provider.",
+  "relatedProjectId": 4,
+  "faqs": [
+    {
+      "question": "Do web push notifications work on iOS?",
+      "answer": "Yes, since iOS 16.4, Apple supports Web Push for web apps added to the home screen. It uses the same VAPID and Service Worker standards as Android and Desktop Chrome."
+    },
+    {
+      "question": "What is the purpose of VAPID keys?",
+      "answer": "VAPID keys identify your server to the browser's push service. They ensure that only your authorized server can send notifications to your users, preventing spam and spoofing."
+    },
+    {
+      "question": "Does the user need to have the website open to get a notification?",
+      "answer": "No. Service workers run in the background even when the browser tab is closed. As long as the browser process is active, the service worker can catch the push event and show a notification."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Why Use Native Web Push Instead of Third-Party Tools?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Many developers reach for paid services to handle notifications, but the native Web Push API is often a better choice for custom applications. It allows you to send notifications directly to users' desktops or mobile devices without an intermediate service. I used this approach in my [Restaurant OS project](/projects/4/) to send instant alerts to kitchen staff the moment a customer places an order. This method is fast, free, and keeps you in control of your user data."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Understanding the VAPID Handshake"
+    },
+    {
+      "type": "paragraph",
+      "text": "VAPID (Voluntary Application Server Identification) is the security standard for web push. It uses a public/private key pair. Your server keeps the private key, and the public key is sent to the browser. When a user subscribes, the browser generates a unique endpoint URL. To send a notification, your Node.js server signs a request with the private key and sends it to that endpoint."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "Generating VAPID keys in Node.js",
+      "code": "import webpush from 'web-push';\n\n// Run this once to generate your keys\nconst vapidKeys = webpush.generateVAPIDKeys();\n\nconsole.log('Public Key:', vapidKeys.publicKey);\nconsole.log('Private Key:', vapidKeys.privateKey);\n\nwebpush.setVapidDetails(\n  'mailto:hello@aafaque.in',\n  vapidKeys.publicKey,\n  vapidKeys.privateKey\n);"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Setting Up the Client-Side Service Worker"
+    },
+    {
+      "type": "paragraph",
+      "text": "The service worker is a script that runs in the background. It listens for the 'push' event from the browser's push service. When an event arrives, it wakes up and displays the notification. This is what makes real-time updates possible even when the user isn't actively browsing your site. For high-performance apps like [InvMaster OS](/projects/1/), this ensures staff never miss a critical inventory alert."
+    },
+    {
+      "type": "code",
+      "language": "javascript",
+      "caption": "Service worker listener (sw.js)",
+      "code": "self.addEventListener('push', (event) => {\n  const data = event.data ? event.data.json() : { title: 'New Update', body: 'Check your dashboard' };\n\n  const options = {\n    body: data.body,\n    icon: '/icon.png',\n    badge: '/badge.png',\n    data: { url: data.url }\n  };\n\n  event.waitUntil(\n    self.registration.showNotification(data.title, options)\n  );\n});\n\nself.addEventListener('notificationclick', (event) => {\n  event.notification.close();\n  event.waitUntil(\n    clients.openWindow(event.notification.data.url)\n  );\n});"
+    },
+    {
+      "type": "callout",
+      "title": "Engineering Tip: Subscription Storage",
+      "text": "Always store the full subscription object (endpoint, keys, and p256dh) as JSON in your database. If a user clears their browser cache or resets permissions, you should handle the 410 Gone error on your server to remove the dead subscription from your database."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Sending the Notification from Node.js"
+    },
+    {
+      "type": "paragraph",
+      "text": "Once you have the subscription object saved in your database (like PostgreSQL or MongoDB), sending a message is straightforward. You use the web-push library to trigger the delivery."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "Triggering a push notification",
+      "code": "async function sendNotification(subscription: any, messageTitle: string, messageBody: string) {\n  const payload = JSON.stringify({\n    title: messageTitle,\n    body: messageBody,\n    url: 'https://aafaque.in/dashboard'\n  });\n\n  try {\n    await webpush.sendNotification(subscription, payload);\n    return { success: true };\n  } catch (error) {\n    console.error('Error sending push:', error);\n    return { success: false };\n  }\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Building reliable real-time systems requires careful handling of service worker lifecycles and database state. As an independent web developer, I build fast, production-ready web applications with features like these. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/) to discuss your project."
+    }
+  ]
+}
