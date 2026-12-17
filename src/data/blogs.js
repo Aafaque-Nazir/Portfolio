@@ -1,5 +1,116 @@
 export const blogs = [
   {
+    "id": "securing-nextjs-server-actions",
+    "slug": "securing-nextjs-server-actions",
+    "title": "Securing Next.js Server Actions: Defending Against IDOR and SSRF",
+    "seoTitle": "Secure Next.js Server Actions: Prevent IDOR & SSRF",
+    "description": "Learn how to secure Next.js server actions using Zod validation and session checks to prevent IDOR and SSRF attacks in your web apps.",
+    "publishedAt": "2026-12-17",
+    "updatedAt": "2026-12-17",
+    "readTime": "7 min read",
+    "category": "Security & Architecture",
+    "tags": [
+      "Next.js",
+      "Security",
+      "Server Actions",
+      "TypeScript"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "Secure Next.js server actions by validating all inputs with Zod, enforcing server-side session checks to verify resource ownership, and using allow-lists for any external URLs to prevent SSRF.",
+    "relatedProjectId": 17,
+    "faqs": [
+      {
+        "question": "What is an IDOR attack in Next.js?",
+        "answer": "Insecure Direct Object Reference (IDOR) happens when a server action accepts an ID from the client and updates a record without checking if the current user actually owns that record."
+      },
+      {
+        "question": "How do I prevent SSRF in server-side fetches?",
+        "answer": "To prevent Server-Side Request Forgery, never fetch a URL provided directly by a user. Instead, use an allow-list of approved domains and validate the URL structure before making the request."
+      },
+      {
+        "question": "Should I use Zod for every server action?",
+        "answer": "Yes. Zod ensures that the data sent from the client matches the expected type and format, which prevents malicious payloads from causing errors or injecting unwanted data into your database."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Hidden Nature of Server Actions"
+      },
+      {
+        "type": "paragraph",
+        "text": "Server actions are a convenient way to handle form submissions and data updates in Next.js. However, many developers forget that every 'use server' function is actually a public POST endpoint. If you don't secure it properly, anyone can call that function with any data they want. This is a common security gap I see when building systems like [InvMaster OS](/projects/1/), where inventory data must be protected against unauthorized changes."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Preventing IDOR: Never Trust the Client ID"
+      },
+      {
+        "type": "paragraph",
+        "text": "An Insecure Direct Object Reference (IDOR) occurs when your action takes a record ID (like a property ID or a user ID) and performs an operation without checking ownership. For example, in a project like [Aura Estate](/projects/15/), a user should only be able to delete their own property listings. If the server action just takes a 'propertyId' and runs a delete query, an attacker could guess other IDs and delete someone else's data."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "A secure server action with ownership verification",
+        "code": "import { auth } from '@/auth';\nimport { db } from '@/db';\nimport { z } from 'zod';\n\nconst schema = z.object({\n  id: z.string().uuid(),\n});\n\nexport async function deleteListing(formData: FormData) {\n  const session = await auth();\n  if (!session?.user?.id) throw new Error('Unauthorized');\n\n  const { id } = schema.parse({ id: formData.get('id') });\n\n  // CRITICAL: Check ownership in the query\n  const result = await db.listing.deleteMany({\n    where: {\n      id,\n      userId: session.user.id, // Only delete if it belongs to this user\n    },\n  });\n\n  if (result.count === 0) throw new Error('Record not found or unauthorized');\n}"
+      },
+      {
+        "type": "callout",
+        "title": "Security Rule",
+        "text": "Always include the authenticated user's ID in your database 'where' clause. This ensures users can only modify data they are authorized to access."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Defending Against SSRF"
+      },
+      {
+        "type": "paragraph",
+        "text": "Server-Side Request Forgery (SSRF) is dangerous because server actions run on your server, which might have access to internal networks or private APIs. If your action fetches data from a URL provided by a user—like fetching a travel itinerary for [Al Raheeq Tourism](/projects/17/)—an attacker could provide a URL like 'http://localhost:5432' to probe your database port. To prevent this, use a strict allow-list of domains."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Validate URLs using the built-in URL constructor to ensure they use 'https'.",
+          "Maintain a list of allowed hostnames for external fetches.",
+          "Avoid passing user input directly into fetch calls without sanitization."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Input Validation with Zod"
+      },
+      {
+        "type": "paragraph",
+        "text": "Using Zod for input validation is the first line of defense. It stops malformed data from ever reaching your business logic. This is essential for maintaining a clean and reliable system, whether you are building a [simple digital menu](/projects/3/) or a complex [restaurant operating system](/projects/4/)."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "Using Zod for strict type safety",
+        "code": "const BookingSchema = z.object({\n  serviceId: z.string().min(1),\n  date: z.string().datetime(),\n  email: z.string().email(),\n});\n\nexport async function createBooking(data: unknown) {\n  const validated = BookingSchema.safeParse(data);\n  if (!validated.success) {\n    return { error: 'Invalid input data' };\n  }\n  // Proceed with validated.data\n}"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Security is not a feature; it is a fundamental requirement for any professional web application. As an independent web developer, I build fast, production-ready web applications that prioritize data integrity and user safety. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/) to secure your Next.js project."
+      }
+    ]
+  },
+  {
     "id": "building-web-push-notifications-nodejs-vapid",
     "slug": "building-web-push-notifications-nodejs-vapid",
     "title": "Building Real-Time Web Push Notifications with Node.js",
