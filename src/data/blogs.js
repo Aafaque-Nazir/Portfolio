@@ -1,5 +1,125 @@
 export const blogs = [
   {
+    "id": "strict-csp-nonce-nextjs-react",
+    "slug": "strict-csp-nonce-nextjs-react",
+    "title": "Strict CSP in Modern SPAs: Nonce Generation and Eliminating unsafe-inline",
+    "seoTitle": "Strict CSP Nonce in Next.js & React: Stop XSS",
+    "description": "Learn how to set up a strict Content Security Policy with nonces in Next.js and React to eliminate unsafe-inline and protect against XSS.",
+    "publishedAt": "2026-12-18",
+    "updatedAt": "2026-12-18",
+    "readTime": "7 min read",
+    "category": "Security & Architecture",
+    "tags": [
+      "Security",
+      "Next.js",
+      "React",
+      "CSP",
+      "Web Architecture"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "A strict Content Security Policy (CSP) uses a cryptographically random, per-request nonce to authorize inline scripts while blocking unauthorized code execution. By passing this nonce from middleware to HTML script tags and omitting 'unsafe-inline', modern Next.js and React apps can effectively prevent Cross-Site Scripting (XSS).",
+    "relatedProjectId": 17,
+    "faqs": [
+      {
+        "question": "Why is 'unsafe-inline' dangerous in a Content Security Policy?",
+        "answer": "'unsafe-inline' allows the browser to execute any inline script found in the HTML markup. If an attacker injects malicious JavaScript via user input or third-party dependencies, the browser cannot distinguish it from your application code, rendering CSP ineffective against Cross-Site Scripting (XSS)."
+      },
+      {
+        "question": "How does 'strict-dynamic' simplify CSP with nonces?",
+        "answer": "When you specify 'strict-dynamic' alongside a valid nonce, the browser trusts any additional scripts created dynamically by an already authorized script. This eliminates the need to maintain an exhaustive whitelist of domain URLs for analytics, tag managers, and dynamic module loaders."
+      },
+      {
+        "question": "Can I use CSP nonces on statically exported (SSG) React pages?",
+        "answer": "No. Nonces must be cryptographically random and unique for every single HTTP response. If a page is pre-rendered as static HTML without server execution, the nonce would be hardcoded and reused across visitors, allowing attackers to exploit it. Static sites should use cryptographic hashes (SHA-256) instead of nonces."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The False Sense of Security in Default CSP Configurations"
+      },
+      {
+        "type": "paragraph",
+        "text": "Most developers know they need a Content Security Policy to stop Cross-Site Scripting (XSS). However, many single-page applications and Next.js projects deploy headers containing 'script-src * 'unsafe-inline' 'unsafe-eval''. This pattern is often adopted because modern bundlers, hydration scripts, and analytics snippets fail immediately without inline script execution."
+      },
+      {
+        "type": "paragraph",
+        "text": "The moment you add 'unsafe-inline' without strict safeguards, you discard the primary defense CSP is designed to provide. If an attacker manages to inject a string into your DOM, the browser will execute it without hesitation. To build truly resilient web apps, you must replace loose domain whitelists and 'unsafe-inline' with a nonce-based, strict CSP."
+      },
+      {
+        "type": "callout",
+        "title": "What is a Nonce?",
+        "text": "A nonce ('number used once') is a cryptographically strong, random base64 token generated per request on the server. The server sends this token in the Content-Security-Policy HTTP header and injects the identical token into legitimate <script nonce='...'> tags. The browser blocks any script tag missing the matching nonce."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Generating Dynamic Nonces in Next.js Middleware"
+      },
+      {
+        "type": "paragraph",
+        "text": "In Next.js App Router, the cleanest way to enforce nonces is at the edge or server middleware level. The middleware generates a fresh random token for every incoming request, formats the strict CSP header, and forwards the nonce to downstream server components via internal request headers."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "middleware.ts - Per-request nonce generation and header injection",
+        "code": "import { NextRequest, NextResponse } from 'next/server';\n\nexport function middleware(request: NextRequest) {\n  // 1. Generate a cryptographically random 16-byte nonce\n  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');\n\n  // 2. Define a strict CSP directive set\n  const cspHeader = `\n    default-src 'self';\n    script-src 'self' 'nonce-${nonce}' 'strict-dynamic' https: 'unsafe-inline';\n    style-src 'self' 'nonce-${nonce}' https: 'unsafe-inline';\n    img-src 'self' blob: data: https:;\n    font-src 'self' data:;\n    object-src 'none';\n    base-uri 'none';\n    form-action 'self';\n    frame-ancestors 'none';\n    upgrade-insecure-requests;\n  `.replace(/\\s{2,}/g, ' ').trim();\n\n  // 3. Clone request headers and inject nonce for Server Components\n  const requestHeaders = new Headers(request.headers);\n  requestHeaders.set('x-nonce', nonce);\n  requestHeaders.set('content-security-policy', cspHeader);\n\n  const response = NextResponse.next({\n    request: {\n      headers: requestHeaders,\n    },\n  });\n\n  // 4. Attach the CSP header to the outgoing browser response\n  response.headers.set('Content-Security-Policy', cspHeader);\n  return response;\n}\n\nexport const config = {\n  matcher: [\n    {\n      source: '/((?!api|_next/static|_next/image|favicon.ico).*)',\n      missing: [\n        { type: 'header', key: 'next-router-prefetch' },\n        { type: 'header', key: 'purpose', value: 'prefetch' },\n      ],\n    },\n  ],\n};"
+      },
+      {
+        "type": "paragraph",
+        "text": "Notice the presence of 'strict-dynamic' and 'unsafe-inline' in the script-src directive. Modern browsers supporting CSP Level 3 respect 'strict-dynamic' and automatically ignore 'unsafe-inline' and host whitelists when a nonce is present. The 'unsafe-inline' token only serves as a fallback for legacy browsers that do not understand nonces."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Consuming Nonces in Root Layout and Scripts"
+      },
+      {
+        "type": "paragraph",
+        "text": "Once your middleware forwards the 'x-nonce' header, you can read it inside your root layout server component and pass it directly to external scripts and inline state blocks."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "app/layout.tsx - Reading the nonce and securing scripts",
+        "code": "import { headers } from 'next/headers';\nimport Script from 'next/script';\n\nexport default async function RootLayout({\n  children,\n}: { \n  children: React.ReactNode \n}) {\n  const headersList = await headers();\n  const nonce = headersList.get('x-nonce') ?? undefined;\n\n  return (\n    <html lang=\"en\">\n      <head>\n        {/* External scripts receive the generated nonce */}\n        <Script\n          src=\"https://www.googletagmanager.com/gtag/js?id=G-XXXXX\"\n          strategy=\"afterInteractive\"\n          nonce={nonce}\n        />\n      </head>\n      <body className=\"antialiased\">\n        {children}\n      </body>\n    </html>\n  );\n}"
+      },
+      {
+        "type": "paragraph",
+        "text": "When building production systems handling critical customer information, strict header validation is non-negotiable. For example, in [Al Raheeq Tourism](/projects/17/), our international travel platform deployed on Netlify Edge, we enforce strict CSP nonces alongside edge-side request sanitation to secure tourist visa submissions and passport data while preserving dynamic form validation."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Common CSP Traps and How to Fix Them"
+      },
+      {
+        "type": "list",
+        "items": [
+          "Inline Style Conflicts: CSS-in-JS libraries or UI packages inserting <style> tags at runtime will be blocked unless you supply style-src nonces or configure CSS extraction at build time using Tailwind CSS or vanilla CSS modules.",
+          "Static Site Generation (SSG) Incompatibility: Statically generated HTML files saved to disk cannot have per-request nonces. For SSG routes, either migrate the route to dynamic server rendering or hash your inline scripts using sha256 tokens.",
+          "Accidental Cache Leaks: If your reverse proxy (such as Cloudflare or Varnish) caches full HTML responses including the HTTP headers, the same nonce will be served to multiple users. Ensure your Cache-Control headers on HTML responses specify 'private, no-cache, no-store, must-revalidate'."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Securing web applications against injection attacks without breaking third-party scripts or UI performance requires careful planning. If you are auditing an existing web application or building a new product from scratch, I can help you design clean, reliable architectures. Explore my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your technical requirements."
+      }
+    ]
+  },
+  {
     "id": "securing-nextjs-server-actions",
     "slug": "securing-nextjs-server-actions",
     "title": "Securing Next.js Server Actions: Defending Against IDOR and SSRF",

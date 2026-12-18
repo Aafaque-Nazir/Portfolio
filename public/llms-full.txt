@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Strict CSP in Modern SPAs: Nonce Generation and Eliminating unsafe-inline**
+  URL: https://aafaque.in/blog/strict-csp-nonce-nextjs-react/
+  Summary: Learn how to set up a strict Content Security Policy with nonces in Next.js and React to eliminate unsafe-inline and protect against XSS.
 - **Securing Next.js Server Actions: Defending Against IDOR and SSRF**
   URL: https://aafaque.in/blog/securing-nextjs-server-actions/
   Summary: Learn how to secure Next.js server actions using Zod validation and session checks to prevent IDOR and SSRF attacks in your web apps.
