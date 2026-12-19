@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Implementing Refresh Token Rotation and Secure HttpOnly Cookie Sessions in SPAs**
+  URL: https://aafaque.in/blog/secure-refresh-token-rotation-react-spa/
+  Summary: Learn how to implement secure HttpOnly cookie sessions and refresh token rotation in React to prevent XSS and session theft.
 - **Strict CSP in Modern SPAs: Nonce Generation and Eliminating unsafe-inline**
   URL: https://aafaque.in/blog/strict-csp-nonce-nextjs-react/
   Summary: Learn how to set up a strict Content Security Policy with nonces in Next.js and React to eliminate unsafe-inline and protect against XSS.

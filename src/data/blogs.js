@@ -1,5 +1,108 @@
 export const blogs = [
   {
+    "id": "secure-refresh-token-rotation-react-spa",
+    "slug": "secure-refresh-token-rotation-react-spa",
+    "title": "Implementing Refresh Token Rotation and Secure HttpOnly Cookie Sessions in SPAs",
+    "seoTitle": "Secure Refresh Token Rotation in React SPAs",
+    "description": "Learn how to implement secure HttpOnly cookie sessions and refresh token rotation in React to prevent XSS and session theft.",
+    "publishedAt": "2026-12-19",
+    "updatedAt": "2026-12-19",
+    "readTime": "7 min read",
+    "category": "Security & Architecture",
+    "tags": [
+      "React",
+      "Authentication",
+      "Web Security",
+      "TypeScript"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "Store refresh tokens in HttpOnly cookies to prevent XSS theft, and rotate them on every use to detect and block stolen session replays.",
+    "relatedProjectId": 4,
+    "faqs": [
+      {
+        "question": "Why is localStorage unsafe for storing tokens?",
+        "answer": "LocalStorage is accessible by any JavaScript running on your page. If an attacker successfully executes a Cross-Site Scripting (XSS) attack, they can read your tokens and steal the user session."
+      },
+      {
+        "question": "What is Refresh Token Rotation?",
+        "answer": "It is a security mechanism where the server issues a brand new refresh token every time the current one is used to get a new access token. The old refresh token is then invalidated."
+      },
+      {
+        "question": "How do HttpOnly cookies improve security?",
+        "answer": "HttpOnly cookies cannot be accessed by client-side JavaScript. This means even if your site has an XSS vulnerability, the attacker cannot programmatically steal the session cookie."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Problem with LocalStorage"
+      },
+      {
+        "type": "paragraph",
+        "text": "Many developers store JWTs in localStorage because it is easy to use. However, localStorage is vulnerable to Cross-Site Scripting (XSS). If a malicious script runs on your site, it can instantly grab the user's token. In systems like the [Restaurant OS / Corner Cafe](/projects/4/), where staff handle financial transactions and orders, this level of risk is unacceptable. We need a way to store credentials that JavaScript cannot touch."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Using HttpOnly Cookies for Sessions"
+      },
+      {
+        "type": "paragraph",
+        "text": "The solution is to store the refresh token in an HttpOnly cookie. When the browser makes a request to your API, it automatically includes this cookie, but your React code cannot read it. This creates a secure wall between your application logic and your sensitive credentials."
+      },
+      {
+        "type": "callout",
+        "title": "Cookie Configuration",
+        "text": "Set your cookies with 'HttpOnly', 'Secure', and 'SameSite=Lax' (or Strict) to ensure they are only sent over HTTPS and are protected against Cross-Site Request Forgery (CSRF)."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "How Refresh Token Rotation Works"
+      },
+      {
+        "type": "paragraph",
+        "text": "Even with HttpOnly cookies, a token could still be intercepted. Refresh Token Rotation adds another layer of safety. Every time your React app uses a refresh token to get a new access token, the server sends back a new refresh token and kills the old one. If an attacker tries to use an old, stolen token, the server will notice the reuse and can immediately log out all sessions for that user."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "Handling token refresh with Axios interceptors",
+        "code": "import axios from 'axios';\n\nconst api = axios.create({\n  baseURL: 'https://api.example.com',\n  withCredentials: true, // Required for cookies\n});\n\napi.interceptors.response.use(\n  (response) => response,\n  async (error) => {\n    const originalRequest = error.config;\n\n    if (error.response?.status === 401 && !originalRequest._retry) {\n      originalRequest._retry = true;\n      try {\n        // The server reads the HttpOnly cookie and issues a new one\n        await api.post('/auth/refresh');\n        return api(originalRequest);\n      } catch (refreshError) {\n        window.location.href = '/login';\n        return Promise.reject(refreshError);\n      }\n    }\n    return Promise.reject(error);\n  }\n);"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Database Schema for Token Families"
+      },
+      {
+        "type": "paragraph",
+        "text": "To detect token reuse, you need to track 'token families' in your database. This is critical for high-security tools like [InvMaster OS](/projects/1/) where inventory data must be protected. When a user logs in, they start a family. Each rotation creates a new link in that chain."
+      },
+      {
+        "type": "code",
+        "language": "sql",
+        "caption": "PostgreSQL schema for tracking refresh tokens",
+        "code": "CREATE TABLE refresh_tokens (\n  id SERIAL PRIMARY KEY,\n  user_id UUID REFERENCES users(id),\n  token_hash TEXT NOT NULL,\n  family_id UUID NOT NULL, -- Tracks the chain of tokens\n  is_revoked BOOLEAN DEFAULT false,\n  expires_at TIMESTAMP NOT NULL\n);"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Building secure authentication is hard, but it is the foundation of any reliable web app. As an independent web developer, I build fast, production-ready web applications with security in mind. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/) to secure your next project."
+      }
+    ]
+  },
+  {
     "id": "strict-csp-nonce-nextjs-react",
     "slug": "strict-csp-nonce-nextjs-react",
     "title": "Strict CSP in Modern SPAs: Nonce Generation and Eliminating unsafe-inline",
