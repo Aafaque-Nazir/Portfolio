@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Dark Mode with Zero Flash of Unstyled Content (FOUC) in Vanilla Tailwind CSS and React**
+  URL: https://aafaque.in/blog/zero-fouc-dark-mode-tailwind-react/
+  Summary: Learn how to prevent dark mode flicker in React and Tailwind CSS using a tiny blocking script, system preferences, and local storage sync.
 - **Implementing Refresh Token Rotation and Secure HttpOnly Cookie Sessions in SPAs**
   URL: https://aafaque.in/blog/secure-refresh-token-rotation-react-spa/
   Summary: Learn how to implement secure HttpOnly cookie sessions and refresh token rotation in React to prevent XSS and session theft.

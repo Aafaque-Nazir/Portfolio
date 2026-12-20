@@ -1,0 +1,132 @@
+{
+  "id": "zero-fouc-dark-mode-tailwind-react",
+  "slug": "zero-fouc-dark-mode-tailwind-react",
+  "title": "Dark Mode with Zero Flash of Unstyled Content (FOUC) in Vanilla Tailwind CSS and React",
+  "seoTitle": "Zero-FOUC Dark Mode in React and Tailwind CSS",
+  "description": "Learn how to prevent dark mode flicker in React and Tailwind CSS using a tiny blocking script, system preferences, and local storage sync.",
+  "publishedAt": "2026-12-20",
+  "updatedAt": "2026-12-20",
+  "readTime": "6 min read",
+  "category": "Frontend Development",
+  "tags": [
+    "Tailwind CSS",
+    "React",
+    "Dark Mode",
+    "Web Performance",
+    "TypeScript"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "To eliminate dark mode flicker (FOUC) in React and Tailwind CSS, execute an inline, synchronous script in the document head before the page renders. This script reads the user preference from localStorage or the system theme and toggles the dark class on the root HTML element immediately.",
+  "relatedProjectId": 12,
+  "faqs": [
+    {
+      "question": "Why does dark mode flicker on page reload in React apps?",
+      "answer": "React mounts and runs useEffect after the browser parses and paints the initial HTML. If your theme logic lives inside a React hook, the browser renders the default white background first, and then snaps to dark mode a few milliseconds later."
+    },
+    {
+      "question": "Should I use dark:class or media queries in Tailwind CSS?",
+      "answer": "Use the selector strategy (darkMode: 'selector' or 'class') if you want to let users manually switch between light, dark, and system themes. Pure media queries only respond to operating system settings."
+    },
+    {
+      "question": "Does an inline theme script hurt web performance scores?",
+      "answer": "No. The inline script is under 300 bytes and runs in microsecond time before the DOM renders. It prevents layout shifts and visual flashes without triggering noticeable blocking delays."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The Root Cause of Dark Mode Flash (FOUC)"
+    },
+    {
+      "type": "paragraph",
+      "text": "The Flash of Unstyled Content (FOUC) happens when a visitor has selected dark mode, but the browser displays a bright white screen for 100 to 400 milliseconds before switching to the dark theme. In React applications, this happens because developers often place their theme initialization inside a useEffect hook."
+    },
+    {
+      "type": "paragraph",
+      "text": "The browser execution order exposes the flaw: HTML parses, CSS renders the default light background, React downloads and hydrates, and finally useEffect reads localStorage to add the 'dark' class. That gap creates an irritating flash for the user."
+    },
+    {
+      "type": "callout",
+      "title": "Core Rule of DOM Hydration",
+      "text": "Never wait for React hydration to set your base theme. The class must exist on the root <html> tag before the browser renders the first pixel."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Step 1: Configure Tailwind for Class-Based Theming"
+    },
+    {
+      "type": "paragraph",
+      "text": "In Tailwind CSS v3 or v4, ensure your configuration uses manual selector toggling instead of relying solely on the user's operating system media query."
+    },
+    {
+      "type": "code",
+      "language": "javascript",
+      "caption": "tailwind.config.js",
+      "code": "/** @type {import('tailwindcss').Config} */\nmodule.exports = {\n  darkMode: 'selector', // In Tailwind v3 use 'class'\n  content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],\n  theme: {\n    extend: {\n      colors: {\n        brand: {\n          dark: '#0f172a',\n          light: '#ffffff',\n        },\n      },\n    },\n  },\n  plugins: [],\n};"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Step 2: Add an Inline Blocking Script in index.html"
+    },
+    {
+      "type": "paragraph",
+      "text": "To prevent the flicker completely, place a raw JavaScript snippet inside the <head> tag of your index.html file. This code runs synchronously before any body elements are painted."
+    },
+    {
+      "type": "code",
+      "language": "html",
+      "caption": "index.html (inside <head>)",
+      "code": "<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n  <title>App</title>\n  \n  <!-- Inline theme check: Prevents FOUC -->\n  <script>\n    (function() {\n      const storedTheme = localStorage.getItem('theme');\n      const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;\n      \n      if (storedTheme === 'dark' || (!storedTheme && systemDark)) {\n        document.documentElement.classList.add('dark');\n      } else {\n        document.documentElement.classList.remove('dark');\n      }\n    })();\n  </script>\n</head>"
+    },
+    {
+      "type": "paragraph",
+      "text": "When building visual web apps like the [Premium Burger Shop / H5 Texes Burger](/projects/12/), where rich imagery and high-contrast color schemes matter, eliminating theme flashes is essential to give customers a polished, consistent viewing experience."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Step 3: Build the React Theme Context and Switcher"
+    },
+    {
+      "type": "paragraph",
+      "text": "Now that the inline script sets the initial HTML class, we can wire up React state without causing hydration mismatches or layout flicker."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "src/context/ThemeContext.tsx",
+      "code": "import React, { createContext, useContext, useEffect, useState } from 'react';\n\ntype Theme = 'light' | 'dark' | 'system';\n\ninterface ThemeContextType {\n  theme: Theme;\n  setTheme: (theme: Theme) => void;\n}\n\nconst ThemeContext = createContext<ThemeContextType | undefined>(undefined);\n\nexport const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {\n  const [theme, setThemeState] = useState<Theme>(() => {\n    if (typeof window === 'undefined') return 'system';\n    return (localStorage.getItem('theme') as Theme) || 'system';\n  });\n\n  useEffect(() => {\n    const root = document.documentElement;\n    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');\n\n    const applyTheme = () => {\n      const isDark =\n        theme === 'dark' || (theme === 'system' && mediaQuery.matches);\n\n      if (isDark) {\n        root.classList.add('dark');\n      } else {\n        root.classList.remove('dark');\n      }\n    };\n\n    applyTheme();\n\n    if (theme === 'system') {\n      mediaQuery.addEventListener('change', applyTheme);\n      return () => mediaQuery.removeEventListener('change', applyTheme);\n    }\n  }, [theme]);\n\n  const setTheme = (newTheme: Theme) => {\n    setThemeState(newTheme);\n    if (newTheme === 'system') {\n      localStorage.removeItem('theme');\n    } else {\n      localStorage.setItem('theme', newTheme);\n    }\n  };\n\n  return (\n    <ThemeContext.Provider value={{ theme, setTheme }}>\n      {children}\n    </ThemeContext.Provider>\n  );\n};\n\nexport const useTheme = () => {\n  const context = useContext(ThemeContext);\n  if (!context) {\n    throw new Error('useTheme must be used within a ThemeProvider');\n  }\n  return context;\n};"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Production Checklist for Clean Theme Switching"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Set background and text colors directly on the body tag using Tailwind: 'bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100'.",
+        "Add 'color-scheme: dark' to your CSS when the dark class is active so browser scrollbars and inputs update automatically.",
+        "Disable CSS transitions during page load if buttons or card borders animate when the initial theme class applies.",
+        "Handle system preference updates using media query listeners when the user selects the 'system' option."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing Clean Frontend Architecture?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Building reliable user interfaces requires close attention to render lifecycles, load times, and clean UI state. Explore my [Full-Stack Web Development Services](/services/) to see how I help teams ship stable web apps, or [get in touch with Aafaque](/contact/) to discuss your project."
+    }
+  ]
+}
