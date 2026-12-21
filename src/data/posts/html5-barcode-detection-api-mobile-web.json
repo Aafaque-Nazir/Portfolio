@@ -1,0 +1,112 @@
+{
+  "id": "html5-barcode-detection-api-mobile-web",
+  "slug": "html5-barcode-detection-api-mobile-web",
+  "title": "Building a Fast Barcode and QR Code Scanner on Mobile Browsers Using the HTML5 Barcode Detection API",
+  "seoTitle": "Build a Mobile QR & Barcode Scanner with HTML5",
+  "description": "Learn how to build a fast mobile camera barcode and QR code scanner using the native HTML5 Barcode Detection API in React and TypeScript.",
+  "publishedAt": "2026-12-21",
+  "updatedAt": "2026-12-21",
+  "readTime": "7 min read",
+  "category": "Frontend Development",
+  "tags": [
+    "HTML5 API",
+    "React",
+    "TypeScript",
+    "Mobile Web",
+    "Camera API"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "You can build an in-browser QR code scanner web app by combining the MediaDevices camera stream with the native BarcodeDetector API, eliminating heavy third-party JavaScript libraries.",
+  "relatedProjectId": 1,
+  "faqs": [
+    {
+      "question": "Does the HTML5 Barcode Detection API work on iOS Safari?",
+      "answer": "Support depends on the browser and device operating system. For browsers without native BarcodeDetector support, you can fall back to lightweight JavaScript libraries like jsQR or ZXing."
+    },
+    {
+      "question": "How do I access the mobile camera in a web browser?",
+      "answer": "You use the navigator.mediaDevices.getUserMedia API to request video stream permission and pipe the stream into an HTML video element."
+    },
+    {
+      "question": "Can I scan barcodes offline?",
+      "answer": "Yes. Once the web application and its scripts are cached locally via service workers, the native BarcodeDetector runs entirely on the user's device without needing an internet connection."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The Problem with Traditional Web Barcode Scanners"
+    },
+    {
+      "type": "paragraph",
+      "text": "For years, building an in-browser qr code scanner web app meant bundling heavy third-party WebAssembly libraries. These packages often bloated bundle sizes by several megabytes, strained low-end mobile CPUs, and drained smartphone batteries quickly. When developing the inventory scanner for the [Inventory Management / InvMaster OS](/projects/1/), I needed a cleaner approach that ran instantly on mobile godown devices without installing native mobile apps."
+    },
+    {
+      "type": "paragraph",
+      "text": "Fortunately, modern browsers support the experimental or native Barcode Detection API. This lets the browser handle the heavy pixel analysis using hardware acceleration, keeping your JavaScript bundle small and responsive."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Setting Up the Camera Stream with React and TypeScript"
+    },
+    {
+      "type": "paragraph",
+      "text": "Before you can detect any barcodes, you need to capture the video feed from the smartphone camera. Here is how to implement a clean React component that mounts a video stream and prepares it for scanning."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "React hook and component for mobile camera stream",
+      "code": "import React, { useEffect, useRef, useState } from 'react';\n\nexport function BarcodeScanner() {\n  const videoRef = useRef<HTMLVideoElement>(null);\n  const [scanResult, setScanResult] = useState<string | null>(null);\n  const [error, setError] = useState<string | null>(null);\n\n  useEffect(() => {\n    async function startCamera() {\n      try {\n        const stream = await navigator.mediaDevices.getUserMedia({\n          video: { facingMode: 'environment' }\n        });\n        if (videoRef.current) {\n          videoRef.current.srcObject = stream;\n        }\n      } catch (err) {\n        setError('Camera access denied or unavailable.');\n      }\n    }\n\n    startCamera();\n\n    return () => {\n      if (videoRef.current && videoRef.current.srcObject) {\n        const stream = videoRef.current.srcObject as MediaStream;\n        stream.getTracks().forEach(track => track.stop());\n      }\n    };\n  }, []);\n\n  return (\n    <div className=\"flex flex-col items-center p-4\">\n      {error && <p className=\"text-red-500\">{error}</p>}\n      <video\n        ref={videoRef}\n        autoPlay\n        playsInline\n        muted\n        className=\"w-full max-w-sm rounded-lg border border-gray-200\"\n      />\n      <p className=\"mt-4 text-lg font-medium\">Result: {scanResult || 'Scanning...'}</p>\n    </div>\n  );\n}"
+    },
+    {
+      "type": "callout",
+      "title": "Important Mobile Attribute Note",
+      "text": "Always include the playsInline attribute on the video element. Without it, iOS Safari will automatically force the video stream into a native fullscreen player, breaking your custom user interface overlay."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Integrating the Barcode Detection API"
+    },
+    {
+      "type": "paragraph",
+      "text": "Once the video stream is active, you can query the browser for the BarcodeDetector interface. You pass the video element frame by frame into the detector using a requestAnimationFrame loop."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "Detecting barcodes from video frames",
+      "code": "useEffect(() => {\n  if (!('BarcodeDetector' in window)) {\n    setError('Barcode Detection API not supported on this browser.');\n    return;\n  }\n\n  //@ts-ignore\n  const detector = new BarcodeDetector({ formats: ['qr_code', 'code_128', 'ean_13'] });\n  let animationFrameId: number;\n\n  const detectFrame = async () => {\n    if (videoRef.current && videoRef.current.readyState === videoRef.current.HAVE_ENOUGH_DATA) {\n      try {\n        //@ts-ignore\n        const barcodes = await detector.detect(videoRef.current);\n        if (barcodes.length > 0) {\n          setScanResult(barcodes[0].rawValue);\n          return;\n        }\n      } catch (err) {\n        console.error('Barcode detection failed:', err);\n      }\n    }\n    animationFrameId = requestAnimationFrame(detectFrame);\n  };\n\n  animationFrameId = requestAnimationFrame(detectFrame);\n\n  return () => cancelAnimationFrame(animationFrameId);\n}, []);"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Practical Guidelines for Production"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Always request the environment-facing camera (facingMode: 'environment') so users don't accidentally open their front-facing selfie camera.",
+        "Implement a graceful fallback for desktop browsers or older mobile operating systems that do not yet implement the native API.",
+        "Keep the UI minimal with clear visual guides so warehouse workers or customers know exactly where to align the code."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "As an independent web developer, I build fast, production-ready web applications. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/)."
+    }
+  ]
+}

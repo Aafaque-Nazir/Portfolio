@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building a Fast Barcode and QR Code Scanner on Mobile Browsers Using the HTML5 Barcode Detection API**
+  URL: https://aafaque.in/blog/html5-barcode-detection-api-mobile-web/
+  Summary: Learn how to build a fast mobile camera barcode and QR code scanner using the native HTML5 Barcode Detection API in React and TypeScript.
 - **Dark Mode with Zero Flash of Unstyled Content (FOUC) in Vanilla Tailwind CSS and React**
   URL: https://aafaque.in/blog/zero-fouc-dark-mode-tailwind-react/
   Summary: Learn how to prevent dark mode flicker in React and Tailwind CSS using a tiny blocking script, system preferences, and local storage sync.
