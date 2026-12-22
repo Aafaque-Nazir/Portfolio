@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Designing 60fps Drag-and-Drop Task Boards in React Without Layout Thrashing**
+  URL: https://aafaque.in/blog/designing-60fps-drag-and-drop-task-boards-react/
+  Summary: Learn how to build 60fps drag-and-drop task boards in React. Stop layout thrashing and dropped frames using transform matrices and refs.
 - **Building a Fast Barcode and QR Code Scanner on Mobile Browsers Using the HTML5 Barcode Detection API**
   URL: https://aafaque.in/blog/html5-barcode-detection-api-mobile-web/
   Summary: Learn how to build a fast mobile camera barcode and QR code scanner using the native HTML5 Barcode Detection API in React and TypeScript.
