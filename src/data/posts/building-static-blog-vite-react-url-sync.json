@@ -1,0 +1,108 @@
+{
+  "id": "building-static-blog-vite-react-url-sync",
+  "slug": "building-static-blog-vite-react-url-sync",
+  "title": "Building a High-Speed Static Blog with Search State and URL Sync in Vite React",
+  "seoTitle": "Vite React Static Blog with Instant URL Search Sync",
+  "description": "Learn how to build a fast static blog in Vite and React with instant client-side search filtering and two-way URL query parameter synchronization.",
+  "publishedAt": "2026-12-23",
+  "updatedAt": "2026-12-23",
+  "readTime": "7 min read",
+  "category": "Frontend Development",
+  "tags": [
+    "React",
+    "Vite",
+    "TypeScript",
+    "Frontend Performance",
+    "URL State"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "A high-speed static blog in Vite and React can be built by storing blog posts in local JSON files, parsing them at build time, and syncing search queries directly to browser URL search parameters using React hooks.",
+  "relatedProjectId": 17,
+  "faqs": [
+    {
+      "question": "Why use Vite instead of Next.js for a simple static blog?",
+      "answer": "Vite builds plain static assets very quickly and avoids heavy server-side infrastructure. For projects that do not need complex backend server rendering, a static Vite build deployed on a fast edge CDN offers instant load times and zero server maintenance costs."
+    },
+    {
+      "question": "How do you keep search state synchronized with browser URLs in React?",
+      "answer": "You can read and write query parameters using React Router's useSearchParams hook or the native browser URLSearchParams API. This ensures users can bookmark, share, and reload the exact filtered blog search results."
+    },
+    {
+      "question": "How are blog posts loaded and filtered efficiently in the browser?",
+      "answer": "All blog post metadata and content summaries are compiled into a single lightweight JSON array during build time. Client-side filtering runs in memory over this array, returning results instantly without any network delays."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The Problem with Traditional Client-Side Search"
+    },
+    {
+      "type": "paragraph",
+      "text": "When building blogs or content portals, developers often store search queries purely in local component state using React's useState hook. While this works for simple interactions, it breaks fundamental browser behaviors. If a user types a search term, filters a list, and then shares the link with a colleague, the recipient lands on the default unfiltered view. Furthermore, refreshing the page wipes out the search query entirely."
+    },
+    {
+      "type": "paragraph",
+      "text": "To fix this, search state must live inside the URL query parameters. This pattern is similar to how product filters operate in e-commerce builds, such as the filter system used in [Shopease / Oud & Attar](/projects/2/) or the visa selector in [Al Raheeq Tourism](/projects/17/). Storing state in the URL makes every filtered view shareable, bookmarkable, and fully compatible with browser history navigation."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Setting Up Vite and Blog Data Structure"
+    },
+    {
+      "type": "paragraph",
+      "text": "We start with a clean Vite and React TypeScript template. Instead of hitting a database for every keystroke, we maintain a static array of post objects or import pre-rendered JSON files generated from Markdown files during the build step."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "Blog post type definition",
+      "code": "export interface BlogPost {\n  id: string;\n  slug: string;\n  title: string;\n  description: string;\n  publishedAt: string;\n  category: string;\n  tags: string[];\n  readTime: string;\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Implementing URL Search Sync with React Router"
+    },
+    {
+      "type": "paragraph",
+      "text": "Using React Router's useSearchParams hook, we read the current search query from the URL when the component mounts, and update the URL whenever the user types into the search input. We also wrap the state setter in a simple debounce utility to avoid spamming browser history entries on every keystroke."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "Blog search component with URL synchronization",
+      "code": "import { useSearchParams } from 'react-router-dom';\nimport { useState, useMemo } from 'react';\nimport { BlogPost } from '../types/blog';\n\ninterface BlogSearchProps {\n  posts: BlogPost[];\n}\n\nexport function BlogSearch({ posts }: BlogSearchProps) {\n  const [searchParams, setSearchParams] = useSearchParams();\n  const query = searchParams.get('q') || '';\n  const [searchTerm, setSearchTerm] = useState(query);\n\n  const filteredPosts = useMemo(() => {\n    if (!query) return posts;\n    const lower = query.toLowerCase();\n    return posts.filter(\n      (post) =>\n        post.title.toLowerCase().includes(lower) ||\n        post.description.toLowerCase().includes(lower) ||\n        post.tags.some((tag) => tag.toLowerCase().includes(lower))\n    );\n  }, [posts, query]);\n\n  const handleSearchChange = (e: React.ChangeEvent<HTMLInputElement>) => {\n    const value = e.target.value;\n    setSearchTerm(value);\n    if (value.trim() === '') {\n      searchParams.delete('q');\n      setSearchParams(searchParams, { replace: true });\n    } else {\n      setSearchParams({ q: value }, { replace: true });\n    }\n  };\n\n  return (\n    <div className=\"w-full max-w-4xl mx-auto px-4\">\n      <input\n        type=\"text\"\n        value={searchTerm}\n        onChange={handleSearchChange}\n        placeholder=\"Search articles by title, tag, or topic...\"\n        className=\"w-full px-4 py-3 rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-500\"\n      />\n      <div className=\"mt-6 grid gap-4\">\n        {filteredPosts.map((post) => (\n          <article key={post.id} className=\"p-5 border rounded-lg dark:border-gray-800\">\n            <h3 className=\"text-xl font-semibold mb-2\">{post.title}</h3>\n            <p className=\"text-gray-600 dark:text-gray-400 text-sm mb-3\">{post.description}</p>\n            <span className=\"text-xs text-blue-600 dark:text-blue-400\">{post.readTime}</span>\n          </article>\n        ))}\n      </div>\n    </div>\n  );\n}"
+    },
+    {
+      "type": "callout",
+      "title": "Performance Tip",
+      "text": "Always pass { replace: true } to setSearchParams when updating search inputs on every keystroke. This prevents cluttering the browser history stack with dozens of single-character history states."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Deployment and Edge Delivery"
+    },
+    {
+      "type": "paragraph",
+      "text": "Because Vite outputs plain HTML, CSS, and JS files, you can deploy the entire blog build to static hosting providers or edge networks. This guarantees fast global asset delivery and negligible server overhead."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "As an independent web developer, I build fast, production-ready web applications. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/)."
+    }
+  ]
+}
