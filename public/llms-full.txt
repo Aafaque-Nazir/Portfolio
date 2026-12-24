@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building a Client-Side PDF Generation Pipeline in React Without Server Overhead**
+  URL: https://aafaque.in/blog/client-side-pdf-generation-react/
+  Summary: Learn how to generate invoice PDF files directly in React using jsPDF and html2canvas without server costs, headless browsers, or timeouts.
 - **Building a High-Speed Static Blog with Search State and URL Sync in Vite React**
   URL: https://aafaque.in/blog/building-static-blog-vite-react-url-sync/
   Summary: Learn how to build a fast static blog in Vite and React with instant client-side search filtering and two-way URL query parameter synchronization.

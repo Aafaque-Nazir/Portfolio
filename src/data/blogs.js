@@ -1,5 +1,116 @@
 export const blogs = [
   {
+    "id": "client-side-pdf-generation-react",
+    "slug": "client-side-pdf-generation-react",
+    "title": "Building a Client-Side PDF Generation Pipeline in React Without Server Overhead",
+    "seoTitle": "Client-Side PDF Generation in React Without Servers",
+    "description": "Learn how to generate invoice PDF files directly in React using jsPDF and html2canvas without server costs, headless browsers, or timeouts.",
+    "publishedAt": "2026-12-24",
+    "updatedAt": "2026-12-24",
+    "readTime": "7 min read",
+    "category": "Frontend Development",
+    "tags": [
+      "React",
+      "TypeScript",
+      "PDF Generation",
+      "Frontend Performance",
+      "jsPDF"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "To generate PDFs directly in React without backend servers, render your document layout into an off-screen DOM node, capture it at double resolution with html2canvas, and compile the output into an A4 document with jsPDF. This eliminates Puppeteer memory spikes, serverless timeout limits, and recurring cloud infrastructure costs.",
+    "relatedProjectId": 1,
+    "faqs": [
+      {
+        "question": "How do you prevent blurry text when using html2canvas with jsPDF?",
+        "answer": "Set the html2canvas scale option to 2 or 3. By default, html2canvas renders at standard 96 DPI screen resolution, which looks pixelated when printed. Multiplying the canvas scale produces crisp vector-like text and sharp borders in the resulting PDF."
+      },
+      {
+        "question": "Can client-side PDF generation handle multi-page documents cleanly?",
+        "answer": "Yes. You can calculate the pixel height of an A4 page relative to your canvas width, slice the master canvas into sequential vertical chunks, and call doc.addPage() in jsPDF before drawing each slice onto the canvas context."
+      },
+      {
+        "question": "When should you still use server-side PDF rendering instead of client-side?",
+        "answer": "Use server-side generation when you must generate PDFs in batch background workers, send PDF email attachments without user interaction, or enforce strict digital cryptographic signatures that require private server keys."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Hidden Costs of Server-Side PDF Rendering"
+      },
+      {
+        "type": "paragraph",
+        "text": "The traditional way to generate PDF invoices or reports is running headless Chromium with Puppeteer or Playwright on a backend server. While accurate, this approach introduces heavy operational baggage. A single Chromium instance requires 200MB to 400MB of RAM. Under concurrent traffic spikes, memory spikes can crash serverless functions or stall Node.js event loops with cold start delays exceeding five seconds."
+      },
+      {
+        "type": "paragraph",
+        "text": "When building [Inventory Management / InvMaster OS](/projects/1/), our wholesale and godown inventory platform, warehouse operators needed fast, reliable generation of GST tax invoices right from godown packing desks. Relying on remote server queues caused delays and unnecessary cloud bills. Moving document generation directly into the user's browser eliminated server overhead and enabled 1-click invoice downloads and instant WhatsApp dispatches."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Browser Pipeline: DOM to Canvas to jsPDF"
+      },
+      {
+        "type": "paragraph",
+        "text": "Generating PDFs entirely on the client requires three distinct steps: isolating the printable markup, rasterizing the layout with proper device pixel ratios, and slicing that image data into standardized PDF page dimensions."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Hidden Container Rendering: Mount a dedicated invoice React component into an off-screen container with fixed physical dimensions (e.g., 794px for A4 at 96 DPI).",
+          "Font and Asset Hydration: Ensure custom web fonts and SVG brand logos finish loading before triggering the capture step to avoid missing text or misaligned tables.",
+          "High-DPI Rasterization: Run html2canvas with a scale multiplier of 2 to preserve crisp text and clear barcode scans for thermal or laser printers.",
+          "Buffer Pagination: Measure total height against standard A4 aspect ratios (210mm x 297mm) and segment the canvas into pages inside jsPDF."
+        ]
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "useInvoicePdf.ts - Production-ready client-side invoice generation hook",
+        "code": "import { useState } from 'react';\nimport jsPDF from 'jspdf';\nimport html2canvas from 'html2canvas';\n\ninterface GeneratePdfOptions {\n  elementId: string;\n  filename: string;\n}\n\nexport function useInvoicePdf() {\n  const [isGenerating, setIsGenerating] = useState(false);\n\n  const generatePdf = async ({ elementId, filename }: GeneratePdfOptions) => {\n    const targetElement = document.getElementById(elementId);\n    if (!targetElement) {\n      throw new Error(`Element with id #${elementId} not found`);\n    }\n\n    setIsGenerating(true);\n\n    try {\n      // Wait for all web fonts to load to prevent layout shifts\n      await document.fonts.ready;\n\n      const canvas = await html2canvas(targetElement, {\n        scale: 2, // 2x scale guarantees sharp print output\n        useCORS: true,\n        logging: false,\n        backgroundColor: '#ffffff',\n        windowWidth: targetElement.scrollWidth,\n      });\n\n      const imgData = canvas.toDataURL('image/jpeg', 0.95);\n      const pdf = new jsPDF({\n        orientation: 'portrait',\n        unit: 'mm',\n        format: 'a4',\n      });\n\n      const pdfWidth = pdf.internal.pageSize.getWidth(); // 210mm\n      const pdfHeight = pdf.internal.pageSize.getHeight(); // 297mm\n      const imgHeight = (canvas.height * pdfWidth) / canvas.width;\n      let heightLeft = imgHeight;\n      let position = 0;\n\n      // Add first page\n      pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeight, undefined, 'FAST');\n      heightLeft -= pdfHeight;\n\n      // Handle multi-page content cleanly\n      while (heightLeft > 0) {\n        position = heightLeft - imgHeight;\n        pdf.addPage();\n        pdf.addImage(imgData, 'JPEG', 0, position, pdfWidth, imgHeight, undefined, 'FAST');\n        heightLeft -= pdfHeight;\n      }\n\n      pdf.save(filename);\n    } finally {\n      setIsGenerating(false);\n    }\n  };\n\n  return { generatePdf, isGenerating };\n}"
+      },
+      {
+        "type": "callout",
+        "title": "Performance Tip",
+        "text": "Always export compressed JPEG images rather than uncompressed PNG buffers when writing to jsPDF. A standard 2-page invoice drops from 8MB down to under 450KB with no visible loss in text sharpness."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Avoiding Common Pitfalls in Browser-Based Rendering"
+      },
+      {
+        "type": "paragraph",
+        "text": "While client-side generation simplifies hosting infrastructure, it requires clean CSS hygiene to prevent rendering quirks across different operating systems and display densities."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Avoid modern CSS color functions: html2canvas does not fully support oklch() or color-mix() syntax yet. Use standard hex codes or rgb() variables inside printable templates.",
+          "Fix print widths explicitly: Never use responsive flex containers with percentage widths directly on the printable root. Lock the container width to 794px or 800px so standard A4 aspect ratios remain consistent.",
+          "Prevent table rows from splitting mid-line: Apply page-break-inside: avoid and break-inside: avoid on your invoice summary rows and signature blocks.",
+          "Clean up memory: Large canvases consume significant browser memory. Clear element references and trigger garbage collection by avoiding persistent global variables."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing Client-Side Document Workflows?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Eliminating server-side rendering bottlenecks can simplify your cloud architecture and cut monthly infrastructure bills. Explore my [Full-Stack Web Development Services](/services/) to review practical software patterns, or [get in touch with Aafaque](/contact/) to discuss your technical requirements directly."
+      }
+    ]
+  },
+  {
     "id": "building-static-blog-vite-react-url-sync",
     "slug": "building-static-blog-vite-react-url-sync",
     "title": "Building a High-Speed Static Blog with Search State and URL Sync in Vite React",
