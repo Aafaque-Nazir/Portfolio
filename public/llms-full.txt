@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building Interactive Split-Screen 3D Product Demos with React Three Fiber and Drei**
+  URL: https://aafaque.in/blog/interactive-split-screen-3d-product-demos-react-three-fiber/
+  Summary: Learn how to build split-screen 3D product showcases using React Three Fiber, Drei, and GLTF models without hurting web performance.
 - **Building a Client-Side PDF Generation Pipeline in React Without Server Overhead**
   URL: https://aafaque.in/blog/client-side-pdf-generation-react/
   Summary: Learn how to generate invoice PDF files directly in React using jsPDF and html2canvas without server costs, headless browsers, or timeouts.

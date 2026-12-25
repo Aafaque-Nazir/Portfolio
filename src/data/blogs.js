@@ -1,5 +1,122 @@
 export const blogs = [
   {
+    "id": "interactive-split-screen-3d-product-demos-react-three-fiber",
+    "slug": "interactive-split-screen-3d-product-demos-react-three-fiber",
+    "title": "Building Interactive Split-Screen 3D Product Demos with React Three Fiber and Drei",
+    "seoTitle": "Split-Screen 3D Demos: React Three Fiber Guide",
+    "description": "Learn how to build split-screen 3D product showcases using React Three Fiber, Drei, and GLTF models without hurting web performance.",
+    "publishedAt": "2026-12-25",
+    "updatedAt": "2026-12-25",
+    "readTime": "8 min read",
+    "category": "UI/UX & Animation",
+    "tags": [
+      "React Three Fiber",
+      "Three.js",
+      "WebGL",
+      "Web Performance",
+      "Frontend Engineering"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "Split-screen 3D product demos pair an interactive WebGL canvas on one side with HTML UI on the other. Using React Three Fiber and Drei, you can isolate canvas re-renders, compress GLTF assets with Draco, and keep main-thread UI operations fast and responsive.",
+    "relatedProjectId": 13,
+    "faqs": [
+      {
+        "question": "How do you stop a 3D canvas from lagging DOM UI interactions?",
+        "answer": "Keep 3D canvas state outside of standard React DOM state trees. Use transient updates via refs, zustand stores with fine-grained selectors, or Drei bounds so state updates in HTML forms do not trigger scene graph re-evaluations."
+      },
+      {
+        "question": "What is the best way to compress 3D models for web demos?",
+        "answer": "Export models in the glTF/GLB format, run them through gltf-transform with Draco or meshopt compression, and resize baked texture maps down to 1024x1024 or 2048x2048 WebP or KTX2 formats."
+      },
+      {
+        "question": "How do you handle touch navigation alongside 3D controls on mobile?",
+        "answer": "Restrict 3D OrbitControls using makeDefault and limit touch action properties via CSS ('touch-action: pan-y') on the canvas wrapper so page scrolling remains predictable on mobile devices."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Why Split-Screen Layouts Work Well for 3D Product Showcases"
+      },
+      {
+        "type": "paragraph",
+        "text": "Full-screen 3D experiences often overwhelm users and trap touch gestures, making navigation frustrating. A split-screen layout splits the screen into two clear zones: a dedicated 3D WebGL canvas viewport on one half and clear, structured HTML product specifications on the other. I applied this exact principle when building the [3D Burger Website / Smoked & Seared](/projects/13/) interactive showcase, where ingredients detach smoothly while nutritional facts update side by side."
+      },
+      {
+        "type": "paragraph",
+        "text": "This split pattern also works well when combined with standard web stores like the [Shopease / Oud & Attar](/projects/2/) fragrance shop or custom patient visualizers such as the 3D tooth viewer in [CarePulse / Aura Dental Studio](/projects/11/). By keeping text content in clean semantic HTML, your site stays accessible to screen readers and search engine crawlers while letting WebGL handle the interactive visual model."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Setting Up the R3F Canvas and Isolating Rerenders"
+      },
+      {
+        "type": "paragraph",
+        "text": "The most common performance mistake in React Three Fiber is nesting canvas components inside standard React state parents. When an HTML button updates a parent state variable, the whole canvas tree can unintentionally re-render. To avoid frame drops, isolate your canvas and bind state using a Zustand store or direct refs."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "ProductViewerCanvas.tsx - Clean Split-Screen R3F Setup",
+        "code": "import React, { Suspense } from 'react';\nimport { Canvas } from '@react-three/fiber';\nimport { OrbitControls, Stage, Center } from '@react-three/drei';\nimport { Model } from './ProductModel';\n\ninterface CanvasProps {\n  activeVariant: string;\n}\n\nexport const ProductViewerCanvas: React.FC<CanvasProps> = ({ activeVariant }) => {\n  return (\n    <div className=\"relative w-full h-[500px] lg:h-full min-h-[480px] bg-neutral-900 rounded-2xl overflow-hidden\">\n      <Canvas\n        shadows\n        dpr={[1, 2]}\n        camera={{ position: [0, 1.5, 4], fov: 45 }}\n        gl={{ antialias: true, powerPreference: 'high-performance' }}\n      >\n        <Suspense fallback={null}>\n          <Stage intensity={0.6} environment=\"city\" adjustCamera={false}>\n            <Center>\n              <Model variant={activeVariant} />\n            </Center>\n          </Stage>\n        </Suspense>\n        <OrbitControls\n          makeDefault\n          enablePan={false}\n          minPolarAngle={Math.PI / 4}\n          maxPolarAngle={Math.PI / 2}\n          minDistance={2}\n          maxDistance={6}\n        />\n      </Canvas>\n    </div>\n  );\n};"
+      },
+      {
+        "type": "callout",
+        "title": "Pixel Ratio Optimization",
+        "text": "Always clamp dpr to [1, 2]. Modern mobile phones frequently use device pixel ratios of 3 or 4. Rendering Three.js scenes at 3x or 4x resolution pushes 9 to 16 times more fragments to the GPU, causing thermal throttling and battery drain."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Optimizing Model Geometry and Materials with Draco"
+      },
+      {
+        "type": "paragraph",
+        "text": "Uncompressed 3D files cause large network payloads that degrade page load speeds. Use `@react-three/drei`'s `useGLTF` hook with Draco compression enabled. Run your `.glb` assets through `gltf-transform` to weld duplicate vertices and compress textures."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "ProductModel.tsx - Loading Compressed GLTF Models",
+        "code": "import React, { useRef } from 'react';\nimport { useGLTF } from '@react-three/drei';\nimport * as THREE from 'three';\nimport type { GLTF } from 'three-stdlib';\n\ntype GLTFResult = GLTF & {\n  nodes: {\n    Casing: THREE.Mesh;\n    AccentRing: THREE.Mesh;\n  };\n  materials: {\n    MatteBody: THREE.MeshStandardMaterial;\n    MetallicAccent: THREE.MeshStandardMaterial;\n  };\n};\n\nexport const Model: React.FC<{ variant: string }> = ({ variant }) => {\n  const group = useRef<THREE.Group>(null);\n  const { nodes, materials } = useGLTF('/models/product-draco.glb') as unknown as GLTFResult;\n\n  const accentColor = variant === 'midnight' ? '#1e293b' : '#d97706';\n\n  return (\n    <group ref={group} dispose={null}>\n      <mesh\n        castShadow\n        receiveShadow\n        geometry={nodes.Casing.geometry}\n        material={materials.MatteBody}\n      />\n      <mesh\n        castShadow\n        geometry={nodes.AccentRing.geometry}\n        material={materials.MetallicAccent}\n        material-color={accentColor}\n      />\n    </group>\n  );\n};\n\nuseGLTF.preload('/models/product-draco.glb');"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Connecting 3D Scene Controls to the 2D Layout"
+      },
+      {
+        "type": "paragraph",
+        "text": "In a split-screen interface, user actions in the 2D panel—such as clicking a color swatch, expanding a technical breakdown, or changing sizes—need to trigger transitions in the 3D model. Instead of resetting canvas camera states, use Drei's `<CameraControls />` or lerp object positions inside a `useFrame` loop."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Store interactive states (selected color, active part, zoom level) in a small Zustand store to update uniforms without re-mounting meshes.",
+          "Set CSS touch-action to pan-y on the canvas parent container so touch devices can scroll vertically down the page without getting stuck in OrbitControls.",
+          "Use Drei's Float component sparingly for resting models to keep GPU draw calls low during static page viewing.",
+          "Add an unmount cleanup function or use the dispose={null} pattern properly to avoid WebGL context leaks during client-side route changes."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing 3D on Your Website?"
+      },
+      {
+        "type": "paragraph",
+        "text": "Adding 3D elements to a commercial web product requires balancing fast load times with smooth graphics. If you need a custom 3D configurator, interactive product showcase, or WebGL-enhanced landing page, take a look at my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque Nazir](/contact/) to discuss your technical goals."
+      }
+    ]
+  },
+  {
     "id": "client-side-pdf-generation-react",
     "slug": "client-side-pdf-generation-react",
     "title": "Building a Client-Side PDF Generation Pipeline in React Without Server Overhead",
