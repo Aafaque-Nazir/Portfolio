@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Migrating from Create React App to Vite: Step-by-Step Production Guide**
+  URL: https://aafaque.in/blog/migrate-cra-to-vite-guide/
+  Summary: Step-by-step technical guide to migrate Create React App to Vite. Cut build times and speed up local development server startup instantly.
 - **Building a Custom Lead Valuation and Quote Calculator with Animated Slider Controls in React**
   URL: https://aafaque.in/blog/custom-quote-calculator-react-animated-sliders/
   Summary: Learn how to build an interactive lead generation calculator in React with animated slider controls, live math, and direct lead capture.

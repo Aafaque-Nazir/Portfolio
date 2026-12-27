@@ -1,0 +1,141 @@
+{
+  "id": "migrate-cra-to-vite-guide",
+  "slug": "migrate-cra-to-vite-guide",
+  "title": "Migrating from Create React App to Vite: Step-by-Step Production Guide",
+  "seoTitle": "Migrate CRA to Vite: Production Migration Guide",
+  "description": "Step-by-step technical guide to migrate Create React App to Vite. Cut build times and speed up local development server startup instantly.",
+  "publishedAt": "2026-12-27",
+  "updatedAt": "2026-12-27",
+  "readTime": "7 min read",
+  "category": "Frameworks & Tools",
+  "tags": [
+    "Vite",
+    "React",
+    "Build Tools",
+    "Performance",
+    "Web Development"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "To migrate from Create React App to Vite, remove react-scripts, install vite and @vitejs/plugin-react, create a vite.config.ts file, move index.html to the root, and update environment variables from REACT_APP_ to VITE_.",
+  "relatedProjectId": 3,
+  "faqs": [
+    {
+      "question": "Why should I migrate from Create React App to Vite?",
+      "answer": "Create React App is officially deprecated and relies on Webpack, which leads to slow local server startup and long build times. Vite uses native ES modules during development and Rollup for production builds, cutting startup times to milliseconds."
+    },
+    {
+      "question": "How do I handle environment variables during CRA to Vite migration?",
+      "answer": "CRA uses process.env.REACT_APP_ prefixed variables, whereas Vite uses import.meta.env.VITE_ prefixed variables. You will need to update all environment variable references across your codebase."
+    },
+    {
+      "question": "Where should index.html be located in Vite?",
+      "answer": "Unlike Create React App where index.html is placed inside the public directory, Vite places index.html directly at the root of the project directory so it can serve as the entry point."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Why Create React App is Slow and Why Vite Wins"
+    },
+    {
+      "type": "paragraph",
+      "text": "Create React App (CRA) has been the standard for bootstrapping single-page React applications for years. However, its Webpack-based configuration bundles your entire application before starting the development server. As your codebase grows—such as in our production cloud kitchen project like [Bread & Bite](/projects/1/)—cold starts can take 20 to 40 seconds."
+    },
+    {
+      "type": "paragraph",
+      "text": "Vite changes this approach by serving source code over native ES modules. It lets the browser take over part of the bundling job. Vite only transforms and serves source code on demand, meaning your development server starts in under a second regardless of app size."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Step 1: Clean Up CRA Dependencies and Scripts"
+    },
+    {
+      "type": "paragraph",
+      "text": "First, remove the legacy build tooling and install Vite along with the official React plugin. Open your terminal in the project root and run the following commands to purge unused packages:"
+    },
+    {
+      "type": "code",
+      "language": "bash",
+      "caption": "Removing react-scripts and installing Vite",
+      "code": "npm uninstall react-scripts\nnpm install -D vite @vitejs/plugin-react"
+    },
+    {
+      "type": "paragraph",
+      "text": "Next, update your package.json scripts block to use Vite instead of react-scripts:"
+    },
+    {
+      "type": "code",
+      "language": "json",
+      "caption": "Updated package.json scripts",
+      "code": "{\n  \"scripts\": {\n    \"dev\": \"vite\",\n    \"build\": \"tsc && vite build\",\n    \"preview\": \"vite preview\"\n  }\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Step 2: Relocate index.html and Update Root Mounting"
+    },
+    {
+      "type": "paragraph",
+      "text": "In Create React App, index.html lives inside the public directory and uses %PUBLIC_URL%. In Vite, index.html must be moved to the root directory of your project."
+    },
+    {
+      "type": "list",
+      "items": [
+        "Move index.html from public/index.html to the project root ./index.html.",
+        "Remove all instances of %PUBLIC_URL%.",
+        "Add a type=\"module\" script tag pointing to your main entry file (e.g., <script type=\"module\" src=\"/src/index.tsx\"></script>)."
+      ]
+    },
+    {
+      "type": "code",
+      "language": "html",
+      "caption": "New root index.html structure",
+      "code": "<!DOCTYPE html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\" />\n    <title>My React App</title>\n  </head>\n  <body>\n    <div id=\"root\"></div>\n    <script type=\"module\" src=\"/src/main.tsx\"></script>\n  </body>\n</html>"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Step 3: Create the Vite Configuration File"
+    },
+    {
+      "type": "paragraph",
+      "text": "Create a vite.config.ts file at the root of your project directory. This configuration tells Vite to use the React plugin and allows you to set up path aliases if your project uses them."
+    },
+    {
+      "type": "code",
+      "language": "typescript",
+      "caption": "vite.config.ts configuration",
+      "code": "import { defineConfig } from 'vite';\nimport react from '@vitejs/plugin-react';\nimport path from 'path';\n\nexport default defineConfig({\n  plugins: [react()],\n  resolve: {\n    alias: {\n      '@': path.resolve(__dirname, './src'),\n    },\n  },\n  server: {\n    port: 3000,\n  },\n});"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Step 4: Update Environment Variables"
+    },
+    {
+      "type": "paragraph",
+      "text": "CRA exposes environment variables through process.env.REACT_APP_KEY. Vite uses import.meta.env.VITE_KEY. You must perform a global find-and-replace across your codebase to update these variable names."
+    },
+    {
+      "type": "callout",
+      "title": "Important Environment Prefix Change",
+      "text": "Remember to rename all .env variables from REACT_APP_ to VITE_. Accessing them in code must also change from process.env to import.meta.env."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Migrating legacy build systems requires careful attention to router paths, asset imports, and environment configs. If you want to speed up your team's workflow and production deployments, [Full-Stack Web Development Services](/services/) are available. [Get in touch with Aafaque](/contact/) to discuss your project migration today."
+    }
+  ]
+}
