@@ -1,0 +1,133 @@
+{
+  "id": "multi-step-form-react-hook-form-zod",
+  "slug": "multi-step-form-react-hook-form-zod",
+  "title": "Building Multi-Step Customer Intake Forms with React Hook Form and Zod Schema Validation",
+  "seoTitle": "React Hook Form & Zod Multi-Step Wizard Guide",
+  "description": "Build accessible multi-step forms in React with Zod schema validation, persisted local state, and type safety for reliable intake flows.",
+  "publishedAt": "2026-12-28",
+  "updatedAt": "2026-12-28",
+  "readTime": "7 min read",
+  "category": "Frontend Development",
+  "tags": [
+    "React",
+    "TypeScript",
+    "React Hook Form",
+    "Zod",
+    "Web Development"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "To build a multi-step form with React Hook Form and Zod, define independent validation schemas for each step, merge them into a root schema, and trigger validation using trigger() before advancing steps while syncing data to session storage.",
+  "relatedProjectId": 14,
+  "faqs": [
+    {
+      "question": "How do you validate only current step inputs before moving forward?",
+      "answer": "Call form.trigger(['fieldName1', 'fieldName2']) with an explicit list of field keys for the active step. If the trigger resolves to true, you advance to the next step index."
+    },
+    {
+      "question": "How should multi-step form state be preserved during accidental page reloads?",
+      "answer": "Subscribe to form value changes using watch() or formState subscriptions, then serialize valid values to sessionStorage or localStorage via a simple debounce helper."
+    },
+    {
+      "question": "How do you ensure accessibility in a multi-step wizard?",
+      "answer": "Use native fieldset elements with legend descriptions for each step, manage focus to the first invalid field or next step header on progression, and use aria-current on the progress indicator."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The Problem with Long Single-Page Intake Forms"
+    },
+    {
+      "type": "paragraph",
+      "text": "Long forms overwhelm users. When clients request customer intake systems—such as service booking flows, insurance questionnaires, or client onboarding portals—placing thirty fields on a single page leads to abandonment. Breaking the flow into smaller, logical steps makes complex questionnaires feel manageable."
+    },
+    {
+      "type": "paragraph",
+      "text": "However, multi-step wizards introduce technical complexity. You must validate each step independently without wiping data from inactive steps, keep TypeScript types strictly in sync, and ensure users do not lose their work if they refresh the tab. I tackled this exact challenge when building [LA Salon & Spa / Lumina Aura](/projects/14/), where clients choose treatments, stylists, and time slots across a multi-step booking sequence."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Designing Modular Zod Schemas Per Step"
+    },
+    {
+      "type": "paragraph",
+      "text": "Instead of creating a massive schema and trying to slice it up, define an independent Zod schema for each step. Then merge them into a parent schema. This guarantees that your final submission payload matches the complete data contract while letting each step run its own validations."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "schemas/intakeFormSchema.ts",
+      "code": "import { z } from \"zod\";\n\nexport const stepOneSchema = z.object({\n  fullName: z.string().min(2, \"Name must be at least 2 characters\"),\n  email: z.string().email(\"Enter a valid email address\"),\n  phone: z.string().regex(/^[0-9]{10}$/, \"Enter a valid 10-digit phone number\"),\n});\n\nexport const stepTwoSchema = z.object({\n  serviceCategory: z.enum([\"hair\", \"spa\", \"styling\"], {\n    errorMap: () => ({ message: \"Please select a service category\" }),\n  }),\n  preferredDate: z.string().min(1, \"Select a date\"),\n  notes: z.string().max(300, \"Notes must be under 300 characters\").optional(),\n});\n\nexport const stepThreeSchema = z.object({\n  reminderOptIn: z.boolean().default(false),\n  paymentMethod: z.enum([\"online\", \"counter\"]),\n});\n\n// Complete merged schema for entire intake process\nexport const completeFormSchema = stepOneSchema\n  .merge(stepTwoSchema)\n  .merge(stepThreeSchema);\n\nexport type IntakeFormData = z.infer<typeof completeFormSchema>;"
+    },
+    {
+      "type": "callout",
+      "title": "Type Safety Tip",
+      "text": "Using z.infer ensures your frontend form state and backend API route use the exact same TypeScript interface. No manual type syncing needed."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Managing Step Progression with React Hook Form"
+    },
+    {
+      "type": "paragraph",
+      "text": "A common mistake is unmounting fields from React Hook Form when advancing to the next step, which causes the internal state to lose values unless shouldUnregister is set to false. A cleaner approach is keeping the form instance at the parent level, rendering all steps, and toggling visibility with CSS or an active step index."
+    },
+    {
+      "type": "paragraph",
+      "text": "Before advancing, invoke form.trigger() with the keys of the active step. If validation passes, increment the step count. If it fails, React Hook Form sets errors and focuses the first invalid element."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "components/IntakeWizard.tsx",
+      "code": "\"use client\";\n\nimport { useState } from \"react\";\nimport { useForm } from \"react-hook-form\";\nimport { zodResolver } from \"@hookform/resolvers/zod\";\nimport {\n  completeFormSchema,\n  type IntakeFormData,\n} from \"@/schemas/intakeFormSchema\";\n\nconst STEP_FIELDS: (keyof IntakeFormData)[][] = [\n  [\"fullName\", \"email\", \"phone\"],\n  [\"serviceCategory\", \"preferredDate\", \"notes\"],\n  [\"reminderOptIn\", \"paymentMethod\"],\n];\n\nexport function IntakeWizard() {\n  const [currentStep, setCurrentStep] = useState(0);\n  const form = useForm<IntakeFormData>({\n    resolver: zodResolver(completeFormSchema),\n    mode: \"onBlur\",\n    defaultValues: {\n      fullName: \"\",\n      email: \"\",\n      phone: \"\",\n      serviceCategory: \"hair\",\n      preferredDate: \"\",\n      notes: \"\",\n      reminderOptIn: true,\n      paymentMethod: \"online\",\n    },\n  });\n\n  const nextStep = async () => {\n    const fieldsToValidate = STEP_FIELDS[currentStep];\n    const isValid = await form.trigger(fieldsToValidate);\n    if (isValid && currentStep < STEP_FIELDS.length - 1) {\n      setCurrentStep((prev) => prev + 1);\n    }\n  };\n\n  const prevStep = () => {\n    if (currentStep > 0) {\n      setCurrentStep((prev) => prev - 1);\n    }\n  };\n\n  const onSubmit = (data: IntakeFormData) => {\n    console.log(\"Final submission:\", data);\n    // Send data to Next.js server action or REST endpoint\n  };\n\n  return (\n    <form onSubmit={form.handleSubmit(onSubmit)} className=\"space-y-6 max-w-xl mx-auto\">\n      <div className=\"flex justify-between border-b pb-4 text-sm font-medium\">\n        <span className={currentStep === 0 ? \"text-blue-600\" : \"text-gray-400\"}>1. Personal</span>\n        <span className={currentStep === 1 ? \"text-blue-600\" : \"text-gray-400\"}>2. Details</span>\n        <span className={currentStep === 2 ? \"text-blue-600\" : \"text-gray-400\"}>3. Confirm</span>\n      </div>\n\n      {currentStep === 0 && (\n        <div className=\"space-y-4\">\n          <div>\n            <label className=\"block text-sm font-medium\">Full Name</label>\n            <input\n              {...form.register(\"fullName\")}\n              className=\"w-full border p-2 rounded text-sm\"\n            />\n            {form.formState.errors.fullName && (\n              <p className=\"text-red-500 text-xs mt-1\">{form.formState.errors.fullName.message}</p>\n            )}\n          </div>\n          <div>\n            <label className=\"block text-sm font-medium\">Email</label>\n            <input\n              {...form.register(\"email\")}\n              className=\"w-full border p-2 rounded text-sm\"\n            />\n            {form.formState.errors.email && (\n              <p className=\"text-red-500 text-xs mt-1\">{form.formState.errors.email.message}</p>\n            )}\n          </div>\n        </div>\n      )}\n\n      {/* Step 1 & 2 content render conditionally */}\n\n      <div className=\"flex justify-between pt-4\">\n        {currentStep > 0 && (\n          <button type=\"button\" onClick={prevStep} className=\"px-4 py-2 border rounded\">\n            Back\n          </button>\n        )}\n        {currentStep < STEP_FIELDS.length - 1 ? (\n          <button\n            type=\"button\"\n            onClick={nextStep}\n            className=\"ml-auto bg-blue-600 text-white px-5 py-2 rounded\"\n          >\n            Continue\n          </button>\n        ) : (\n          <button\n            type=\"submit\"\n            disabled={form.formState.isSubmitting}\n            className=\"ml-auto bg-green-600 text-white px-5 py-2 rounded\"\n          >\n            {form.formState.isSubmitting ? \"Submitting...\" : \"Submit Application\"}\n          </button>\n        )}\n      </div>\n    </form>\n  );\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Persisting In-Progress State Without Memory Leaks"
+    },
+    {
+      "type": "paragraph",
+      "text": "If a user accidentally closes their tab on step three, asking them to start over creates frustration. Using browser storage like sessionStorage keeps the data intact for the active session without cluttering the device forever."
+    },
+    {
+      "type": "list",
+      "items": [
+        "Debounce writes to sessionStorage so you do not serialize JSON on every keystroke.",
+        "Clear storage immediately upon successful submission.",
+        "Sanitize sensitive fields like credit card numbers or passwords so they are never saved to local web storage."
+      ]
+    },
+    {
+      "type": "paragraph",
+      "text": "For apps requiring real-time booking updates or inventory checks alongside forms, see how I handled rapid user feedback in [Shopease / Oud & Attar](/projects/2/) and table updates in [Restaurant OS / Corner Cafe](/projects/4/)."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Accessible Form Practices"
+    },
+    {
+      "type": "paragraph",
+      "text": "Multi-step forms must remain usable for keyboard and screen-reader users. Wrap each step in a native fieldset element with a descriptive legend. Ensure the step progress bar uses aria-current=\"step\" on the active indicator, and when changing steps, move keyboard focus to the first input field of the new step."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "Building reliable forms with complex validation rules, payment steps, or multi-role inputs requires clean code and careful state management. If you need a senior engineer to build customer flows for your web application, explore my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your project."
+    }
+  ]
+}
