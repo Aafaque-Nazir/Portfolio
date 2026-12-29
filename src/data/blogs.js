@@ -1,5 +1,121 @@
 export const blogs = [
   {
+    "id": "automated-sitemap-llm-feed-react",
+    "slug": "automated-sitemap-llm-feed-react",
+    "title": "Building an Automatic Sitemap and LLM Search Engine Feed Generator for React SPAs",
+    "seoTitle": "React SPA Sitemap & LLM Feed Automation Guide",
+    "description": "Build an automated sitemap and llms.txt generator for React SPAs. Improve search rankings and LLM visibility with practical code and clean logic.",
+    "publishedAt": "2026-12-29",
+    "updatedAt": "2026-12-29",
+    "readTime": "7 min read",
+    "category": "SEO & Growth",
+    "tags": [
+      "React",
+      "SEO",
+      "LLM Optimization",
+      "TypeScript"
+    ],
+    "author": {
+      "name": "Aafaque Nazir",
+      "role": "Freelance Full-Stack Developer",
+      "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+      "avatar": "/og-image.png"
+    },
+    "quickAnswer": "To automate sitemaps in React SPAs, run a Node.js script during your build step that fetches dynamic routes and writes them to a sitemap.xml and llms.txt file. This ensures search engines and AI models can index your content accurately without manual updates.",
+    "relatedProjectId": 17,
+    "faqs": [
+      {
+        "question": "Why does a React SPA need an automated sitemap?",
+        "answer": "Since Single Page Applications load content dynamically, search engine crawlers may miss routes that aren't hardcoded. An automated sitemap provides a clear map of all URLs, ensuring every page is indexed."
+      },
+      {
+        "question": "What is an llms.txt file?",
+        "answer": "It is a plain-text file that provides a clean, markdown-like summary of your website's content specifically for LLMs like ChatGPT and Claude to read and process easily."
+      },
+      {
+        "question": "How do I handle dynamic routes from a database?",
+        "answer": "You can use a script that queries your database (like Supabase or PostgreSQL) during the build process to generate a list of dynamic URLs for your sitemap."
+      }
+    ],
+    "sections": [
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "The Problem with SPAs and Search Visibility"
+      },
+      {
+        "type": "paragraph",
+        "text": "Single Page Applications (SPAs) built with React are fast and provide a smooth user experience, but they often struggle with SEO. Because the routing happens on the client side, search engine bots might not discover all your pages if they aren't linked clearly. This is why a programmatic sitemap is necessary. In my work on [Al Raheeq Tourism](/projects/17/), I used rich Schema and automated indexing to ensure visa and flight pages were always visible to Google."
+      },
+      {
+        "type": "paragraph",
+        "text": "Today, we also have to think about AI search engines like Perplexity and SearchGPT. These tools look for an `llms.txt` file to understand your site content without wading through messy HTML. Building these files automatically saves time and prevents broken links in search results."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Generating the XML Sitemap"
+      },
+      {
+        "type": "paragraph",
+        "text": "The most reliable way to handle this in a React environment is to run a script after your build process. If you are using a database like I did for [Aura Estate](/projects/15/), you can fetch your property IDs and turn them into valid URLs."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "scripts/generate-sitemap.ts",
+        "code": "import fs from 'fs';\nimport { createClient } from '@supabase/supabase-js';\n\nconst BASE_URL = 'https://aafaque.in';\n\nasync function generateSitemap() {\n  const staticRoutes = ['', '/services', '/contact', '/projects'];\n  \n  // Fetch dynamic routes from database\n  const { data: projects } = await supabase.from('projects').select('id');\n  const dynamicRoutes = projects?.map(p => `/projects/${p.id}`) || [];\n\n  const allRoutes = [...staticRoutes, ...dynamicRoutes];\n\n  const sitemap = `<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n    <urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n      ${allRoutes.map(route => `\n        <url>\n          <loc>${BASE_URL}${route}</loc>\n          <changefreq>weekly</changefreq>\n        </url>`).join('')}\n    </urlset>`;\n\n  fs.writeFileSync('public/sitemap.xml', sitemap);\n  console.log('Sitemap generated successfully.');\n}"
+      },
+      {
+        "type": "callout",
+        "title": "Engineering Tip",
+        "text": "Always run this script as a 'postbuild' step in your package.json. This ensures the sitemap is updated every time you deploy new content."
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Optimizing for AI with llms.txt"
+      },
+      {
+        "type": "paragraph",
+        "text": "The `llms.txt` file is a newer standard. It is a simple markdown file located at the root of your domain. It helps LLMs understand what your site is about without the noise of CSS or JavaScript. For an e-commerce project like [Shopease](/projects/2/), this file would list product categories and descriptions in a format that AI can easily parse."
+      },
+      {
+        "type": "code",
+        "language": "tsx",
+        "caption": "Example llms.txt Generation",
+        "code": "const llmsContent = `# Aafaque Nazir - Full Stack Developer\\n\\n` +\n  `## Projects\\n` +\n  projects.map(p => `- [${p.title}](${BASE_URL}/projects/${p.id}): ${p.description}`).join('\\n');\n\nfs.writeFileSync('public/llms.txt', llmsContent);"
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Automating the Workflow"
+      },
+      {
+        "type": "paragraph",
+        "text": "To keep these files accurate, you should integrate the generation script into your CI/CD pipeline. Whether you use GitHub Actions or Netlify build hooks, the logic remains the same: build the app, run the generator, then deploy the static assets. This approach ensures that your SEO and AI feeds are never out of sync with your actual content."
+      },
+      {
+        "type": "list",
+        "items": [
+          "Fetch static and dynamic routes during the build.",
+          "Write sitemap.xml for traditional search engines.",
+          "Write llms.txt for AI crawlers and LLM models.",
+          "Verify the files exist in your 'public' folder before deployment."
+        ]
+      },
+      {
+        "type": "heading",
+        "level": 2,
+        "title": "Need Help Implementing This in Your Product?"
+      },
+      {
+        "type": "paragraph",
+        "text": "As an independent web developer, I build fast, production-ready web applications that rank well and work reliably. [Hire Aafaque Nazir](/services/) or [get in touch for a consultation](/contact/) to discuss your next project."
+      }
+    ]
+  },
+  {
     "id": "multi-step-form-react-hook-form-zod",
     "slug": "multi-step-form-react-hook-form-zod",
     "title": "Building Multi-Step Customer Intake Forms with React Hook Form and Zod Schema Validation",

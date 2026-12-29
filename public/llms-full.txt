@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Building an Automatic Sitemap and LLM Search Engine Feed Generator for React SPAs**
+  URL: https://aafaque.in/blog/automated-sitemap-llm-feed-react/
+  Summary: Build an automated sitemap and llms.txt generator for React SPAs. Improve search rankings and LLM visibility with practical code and clean logic.
 - **Building Multi-Step Customer Intake Forms with React Hook Form and Zod Schema Validation**
   URL: https://aafaque.in/blog/multi-step-form-react-hook-form-zod/
   Summary: Build accessible multi-step forms in React with Zod schema validation, persisted local state, and type safety for reliable intake flows.
