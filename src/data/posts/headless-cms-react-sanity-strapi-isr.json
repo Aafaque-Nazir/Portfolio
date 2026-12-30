@@ -1,0 +1,129 @@
+{
+  "id": "headless-cms-react-sanity-strapi-isr",
+  "slug": "headless-cms-react-sanity-strapi-isr",
+  "title": "Fast Headless CMS Integration: Connecting Sanity and Strapi to React with ISR",
+  "seoTitle": "Headless CMS React: Sanity & Strapi with ISR",
+  "description": "Learn how to connect Sanity and Strapi to React using Incremental Static Regeneration for fast page speeds and instant cache revalidation.",
+  "publishedAt": "2026-12-30",
+  "updatedAt": "2026-12-30",
+  "readTime": "7 min read",
+  "category": "Frameworks & Tools",
+  "tags": [
+    "Headless CMS",
+    "React",
+    "Next.js",
+    "Sanity",
+    "Strapi",
+    "ISR"
+  ],
+  "author": {
+    "name": "Aafaque Nazir",
+    "role": "Freelance Full-Stack Developer",
+    "bio": "Independent web engineer building high-performance websites, e-commerce stores, and SaaS web applications for clients across India & worldwide.",
+    "avatar": "/og-image.png"
+  },
+  "quickAnswer": "To connect Sanity or Strapi to React with fast load times, render pages statically at build time and update them on demand using Incremental Static Regeneration (ISR) webhooks, serving static HTML from the edge while keeping content fresh.",
+  "relatedProjectId": 17,
+  "faqs": [
+    {
+      "question": "What is Incremental Static Regeneration (ISR)?",
+      "answer": "ISR allows developers to update static pages in the background without rebuilding the entire website. When combined with webhook listeners, pages regenerate instantly when content editors publish updates in Sanity or Strapi."
+    },
+    {
+      "question": "Should I choose Sanity or Strapi for a React project?",
+      "answer": "Choose Sanity if you prefer a managed, cloud-hosted content lake with real-time collaborative editing and custom GROQ queries. Choose Strapi if you need full control over self-hosted data, custom database relations in PostgreSQL, and open-source pricing."
+    },
+    {
+      "question": "How does on-demand revalidation differ from time-based revalidation?",
+      "answer": "Time-based revalidation rebuilds pages at fixed intervals (such as every 60 seconds) when a user visits. On-demand revalidation only purges the cache when a headless CMS webhook confirms an actual content edit, saving server compute resources and ensuring instant content updates."
+    }
+  ],
+  "sections": [
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "The Trade-Off Between Dynamic Rendering and Static HTML"
+    },
+    {
+      "type": "paragraph",
+      "text": "Fetching content from a headless CMS on every request using Server-Side Rendering (SSR) adds network latency. When editors update content infrequently, querying a REST or GraphQL endpoint for every visitor wastes compute and slows down the Time to First Byte (TTFB). Conversely, standard Static Site Generation (SSG) forces a full site rebuild every time a typo is fixed. Incremental Static Regeneration (ISR) solves this problem by serving pre-rendered static HTML from edge CDNs while updating pages in the background through webhooks."
+    },
+    {
+      "type": "paragraph",
+      "text": "We used a similar edge delivery strategy for [Al Raheeq Tourism](/projects/17/), delivering static travel packages across global edge servers while preserving dynamic inquiry capabilities. By combining React with Sanity or Strapi using on-demand ISR, you achieve load times under 200ms without managing stale content."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Configuring Sanity with On-Demand Revalidation in React"
+    },
+    {
+      "type": "paragraph",
+      "text": "Sanity exposes a GROQ API to query structured documents. Instead of polling the endpoint, we configure Next.js Route Handlers to receive signed webhook payloads whenever a document is published. When Sanity fires the webhook, our handler calls the revalidateTag function to purge the specific cache tag."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "Sanity Webhook Route Handler (app/api/revalidate-sanity/route.ts)",
+      "code": "import { type NextRequest, NextResponse } from \"next/server\";\nimport { revalidateTag } from \"next/cache\";\nimport { parseBody } from \"next-sanity/webhook\";\n\ninterface SanityPayload {\n  _type: string;\n  slug?: { current?: string };\n}\n\nexport async function POST(req: NextRequest) {\n  try {\n    const { isValidSignature, body } = await parseBody<SanityPayload>(\n      req,\n      process.env.SANITY_REVALIDATE_SECRET\n    );\n\n    if (!isValidSignature) {\n      return NextResponse.json({ message: \"Invalid signature\" }, { status: 401 });\n    }\n\n    if (!body?._type) {\n      return NextResponse.json({ message: \"Bad Request\" }, { status: 400 });\n    }\n\n    // Revalidate the general collection tag and the specific document tag\n    revalidateTag(body._type);\n    if (body.slug?.current) {\n      revalidateTag(`${body._type}:${body.slug.current}`);\n    }\n\n    return NextResponse.json({\n      revalidated: true,\n      now: Date.now(),\n      type: body._type,\n    });\n  } catch (err) {\n    return NextResponse.json(\n      { message: \"Internal Server Error\", error: (err as Error).message },\n      { status: 500 }\n    );\n  }\n}"
+    },
+    {
+      "type": "callout",
+      "title": "Cache Tag Architecture",
+      "text": "Assign granular tags like 'article:react-cms-setup' rather than purging the entire site cache. This ensures only modified pages rebuild while unedited static pages stay hot in memory."
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Integrating Strapi v5 with Tag-Based Cache Purging"
+    },
+    {
+      "type": "paragraph",
+      "text": "Strapi provides a self-hosted headless CMS built on Node.js and PostgreSQL. In Strapi v5, lifecycle hooks and webhooks send an HTTP POST request when an entry is created, updated, or deleted. Below is the data fetching helper in React that pairs Strapi REST calls with Next.js fetch cache tags."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "Strapi Fetch Client with Cache Tags (lib/strapi.ts)",
+      "code": "const STRAPI_URL = process.env.STRAPI_URL || \"http://localhost:1337\";\nconst STRAPI_TOKEN = process.env.STRAPI_API_TOKEN;\n\ninterface FetchOptions {\n  tags?: string[];\n  revalidate?: number | false;\n}\n\nexport async function fetchStrapi<T>(\n  endpoint: string,\n  options: FetchOptions = {}\n): Promise<T> {\n  const url = `${STRAPI_URL}/api/${endpoint}`;\n  const response = await fetch(url, {\n    headers: {\n      Authorization: `Bearer ${STRAPI_TOKEN}`,\n      \"Content-Type\": \"application/json\",\n    },\n    next: {\n      tags: options.tags || [],\n      revalidate: options.revalidate !== undefined ? options.revalidate : 86400,\n    },\n  });\n\n  if (!response.ok) {\n    throw new Error(`Strapi request failed: ${response.status} ${response.statusText}`);\n  }\n\n  const json = await response.json();\n  return json.data as T;\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Building the Strapi Webhook Receiver"
+    },
+    {
+      "type": "paragraph",
+      "text": "Strapi webhooks send a standard payload including the event name (e.g., entry.update, entry.publish) and the model name. Verify a shared secret header to prevent unauthorized cache busting attacks."
+    },
+    {
+      "type": "code",
+      "language": "tsx",
+      "caption": "Strapi Webhook Route Handler (app/api/revalidate-strapi/route.ts)",
+      "code": "import { type NextRequest, NextResponse } from \"next/server\";\nimport { revalidateTag } from \"next/cache\";\n\nexport async function POST(req: NextRequest) {\n  const token = req.headers.get(\"x-strapi-webhook-secret\");\n\n  if (token !== process.env.STRAPI_WEBHOOK_SECRET) {\n    return NextResponse.json({ message: \"Unauthorized\" }, { status: 401 });\n  }\n\n  const payload = await req.json();\n  const { model, entry } = payload;\n\n  if (!model) {\n    return NextResponse.json({ message: \"Missing model\" }, { status: 400 });\n  }\n\n  // Purge collection and individual slug\n  revalidateTag(model);\n  if (entry?.slug) {\n    revalidateTag(`${model}:${entry.slug}`);\n  }\n\n  return NextResponse.json({ status: \"ok\", revalidatedModel: model });\n}"
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Production Checklist for Headless CMS Deployments"
+    },
+    {
+      "type": "list",
+      "items": [
+        "Store API keys, webhook secrets, and database credentials strictly in server-side environment variables.",
+        "Implement rate limiting on webhook routes to prevent denial-of-service loops triggered by bulk CMS publishing.",
+        "Use drafts and preview mode tokens to let marketing editors review unpublished content without triggering public cache purges.",
+        "Set an automated fallback revalidation window (such as 24 hours) to guard against dropped webhook events."
+      ]
+    },
+    {
+      "type": "heading",
+      "level": 2,
+      "title": "Need Help Implementing This in Your Product?"
+    },
+    {
+      "type": "paragraph",
+      "text": "If your team needs to connect Sanity, Strapi, or another headless CMS to a fast React front-end, I can help you build a clean, reliable system that scales without high hosting bills. Check out my [Full-Stack Web Development Services](/services/) or [get in touch with Aafaque](/contact/) to discuss your project requirements."
+    }
+  ]
+}

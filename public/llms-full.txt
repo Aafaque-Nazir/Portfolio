@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **Fast Headless CMS Integration: Connecting Sanity and Strapi to React with ISR**
+  URL: https://aafaque.in/blog/headless-cms-react-sanity-strapi-isr/
+  Summary: Learn how to connect Sanity and Strapi to React using Incremental Static Regeneration for fast page speeds and instant cache revalidation.
 - **Building an Automatic Sitemap and LLM Search Engine Feed Generator for React SPAs**
   URL: https://aafaque.in/blog/automated-sitemap-llm-feed-react/
   Summary: Build an automated sitemap and llms.txt generator for React SPAs. Improve search rankings and LLM visibility with practical code and clean logic.
