@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **How to Conduct a Web App Performance Audit: Identifying and Fixing Conversion Leaks in 48 Hours**
+  URL: https://aafaque.in/blog/web-app-performance-audit-guide/
+  Summary: Learn how to run a web app performance audit, diagnose Core Web Vitals bottlenecks, and fix conversion leaks within a 48-hour sprint.
 - **Fast Headless CMS Integration: Connecting Sanity and Strapi to React with ISR**
   URL: https://aafaque.in/blog/headless-cms-react-sanity-strapi-isr/
   Summary: Learn how to connect Sanity and Strapi to React using Incremental Static Regeneration for fast page speeds and instant cache revalidation.
