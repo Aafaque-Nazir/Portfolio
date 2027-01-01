@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **The Real Cost of Website Maintenance: DIY Headaches vs Retaining an Independent Engineer**
+  URL: https://aafaque.in/blog/website-maintenance-cost-diy-vs-freelance-retainer/
+  Summary: Discover the true website maintenance cost in 2026. Compare DIY fixes against retaining an independent engineer to keep your web apps fast.
 - **How to Conduct a Web App Performance Audit: Identifying and Fixing Conversion Leaks in 48 Hours**
   URL: https://aafaque.in/blog/web-app-performance-audit-guide/
   Summary: Learn how to run a web app performance audit, diagnose Core Web Vitals bottlenecks, and fix conversion leaks within a 48-hour sprint.
