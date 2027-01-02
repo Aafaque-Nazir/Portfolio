@@ -108,6 +108,9 @@ He specializes in modern frontend architectures (React, Next.js, TypeScript, Tai
 ## Engineering Articles & Architectural Guides (Blog)
 
 - **Blog Index:** https://aafaque.in/blog/
+- **How to Build a High-Trust Web Portfolio That Actually Converts Visitors into Inbound Leads**
+  URL: https://aafaque.in/blog/how-to-build-high-trust-web-portfolio/
+  Summary: Stop losing clients to slow code and vague project descriptions. Learn how to build a developer portfolio that generates real inbound business leads.
 - **The Real Cost of Website Maintenance: DIY Headaches vs Retaining an Independent Engineer**
   URL: https://aafaque.in/blog/website-maintenance-cost-diy-vs-freelance-retainer/
   Summary: Discover the true website maintenance cost in 2026. Compare DIY fixes against retaining an independent engineer to keep your web apps fast.
